@@ -38,6 +38,24 @@ def check_apple_ground():
         rcon("fill 32 279 32 47 307 47 minecraft:air")
     print("PASS: both apple generators require soil and reject crowns and logs", flush=True)
 
+def check_fountain_stone(x, z):
+    # Locate reports the starting chunk. Its midpoint is the center of the fountain.
+    cx, cz = (x // 16) * 16 + 8, (z // 16) * 16 + 8
+    for y in range(60, 201):
+        if "Test passed" in rcon(f"execute if block {cx} {y+2} {cz} minecraft:chiseled_stone_bricks"):
+            break
+    else:
+        raise AssertionError(f"Missing fountain at {cx}, {cz}")
+    for dz in range(-6, 7):
+        conditions = []
+        for dx in range(-6, 7):
+            material = "stone" if (dx+dz) % 2 else "smooth_stone"
+            conditions.append(f"if block {cx+dx} {y} {cz+dz} minecraft:{material}")
+        result = rcon("execute " + " ".join(conditions))
+        if "Test passed" not in result:
+            raise AssertionError(f"Incorrect fountain floor at row {dz}: {result}")
+    print("PASS: all 169 plaza tiles match the original stone pattern after ore generation", flush=True)
+
 def check_plains_village():
     import tempfile
     with tempfile.TemporaryDirectory() as classes:
@@ -58,6 +76,7 @@ def check_plains_village():
             if time.monotonic() >= deadline:
                 raise AssertionError(f"Village at {x}, {z} did not populate")
             time.sleep(1)
+        check_fountain_stone(x, z)
         print("PASS: naturally generated plains village populated", result, flush=True)
     finally:
         rcon(f"forceload remove {x-48} {z-48} {x+48} {z+48}")

@@ -126,25 +126,55 @@ public final class VillageStructure extends Structure {
                 new Farm("potato_carrot_farm", 28,-4));
 
         private <T> List<T> selectLots(List<T> candidates, int minimum) {
+            return takeLots(candidates, minimum + context.random().nextInt(candidates.size() - minimum + 1));
+        }
+
+        private <T> List<T> takeLots(List<T> candidates, int count) {
             var available = new ArrayList<>(candidates);
-            int count = minimum + context.random().nextInt(candidates.size() - minimum + 1);
             for (int i = 0; i < count; i++) {
                 java.util.Collections.swap(available, i, i + context.random().nextInt(available.size()-i));
             }
             return available.subList(0,count);
         }
 
+        private record StreetHouse(String model, int entranceX, int doorOffset, boolean north) {}
+
+        private static final List<StreetHouse> WEST_STREET = List.of(
+                new StreetHouse("house", -26, 2, true),
+                new StreetHouse("house_farm", -26, 4, false),
+                new StreetHouse("house_farm_alt", -36, 2, true),
+                new StreetHouse("house", -36, 2, false),
+                new StreetHouse("house", -46, 2, true),
+                new StreetHouse("house_farm_alt", -46, 2, false));
+
+        void westStreet(int count) {
+            int end = -10;
+            for (StreetHouse site : takeLots(WEST_STREET, count)) {
+                int side = site.north ? -1 : 1;
+                boolean plain = site.model.equals("house");
+                // The plain house opens toward local +X, the garden houses toward -X.
+                boolean clockwise = plain == site.north;
+                Rotation rotation = clockwise ? Rotation.CLOCKWISE_90 : Rotation.COUNTERCLOCKWISE_90;
+                int x = site.entranceX + (clockwise ? site.doorOffset : -site.doorOffset);
+                int z = side * (plain ? 8 : 4);
+                int pad = lot(site.model, x, 0, z, rotation);
+                placements.add(() -> resident(site.entranceX, grade.level(pad)+1, side*5));
+                road(site.entranceX, Math.min(0,side*3), site.entranceX, Math.max(0,side*3));
+                end = Math.min(end, site.entranceX);
+            }
+            road(end,-1,-10,1);
+        }
+
         void plan() {
             // Local ground level is zero. Align each doorway or farm gate with the ring or a spur.
             lot("square_fountain",-7,0,-7,Rotation.NONE);
             lot("church",12,0,-39,Rotation.CLOCKWISE_90);
-            for (int z=-11; z<=11; z++) for (int x=-11; x<=11; x++)
+            for (int z=-10; z<=10; z++) for (int x=-10; x<=10; x++)
                 if (Math.max(Math.abs(x),Math.abs(z))>=8) paths.add(key(x,z));
-            road(12,-2,32,2);
-            road(-1,-13,1,-11); // church front steps
-            road(13,-27,13,-10); // side entrance
-            road(11,-10,13,-10);
-            for (House house : selectLots(HOUSES, 3)) {
+            road(10,-1,32,1);
+            road(-1,-13,1,-10); // church front steps
+            List<House> centralHouses=selectLots(HOUSES, 3);
+            for (House house : centralHouses) {
                 int pad=lot(house.model, house.x, house.y, house.z, house.rotation);
                 placements.add(() -> resident(house.residentX, grade.level(pad)+1, house.residentZ));
                 switch (house.model) {
@@ -152,22 +182,21 @@ public final class VillageStructure extends Structure {
                             Math.max(house.residentX,0),house.residentZ);
                     case "house_corner" -> {
                         road(-12,13,-10,13);
-                        road(-11,11,-10,13);
+                        road(-11,10,-10,13);
                     }
                     case "house_corner_alt" -> {
-                        road(-11,-20,-10,-11);
+                        road(-11,-20,-10,-10);
                         road(-16,-20,-10,-19);
                     }
                     case "house_farm" -> {
-                        road(-5,11,-5,13);
-                        road(-9,11,-8,19);
+                        road(-5,10,-5,13);
                     }
                     case "house_farm_alt" -> {
-                        road(7,11,7,13);
-                        road(3,11,3,13);
+                        road(7,10,7,13);
                     }
                 }
             }
+            westStreet(centralHouses.size());
             for (Farm farm : selectLots(FARMS, 1)) {
                 lot(farm.model, farm.x, 0, farm.z, Rotation.COUNTERCLOCKWISE_90);
                 road(farm.x+4,Math.min(0,farm.z),farm.x+4,farm.z>0 ? 4 : 0);
@@ -199,7 +228,7 @@ public final class VillageStructure extends Structure {
         }
 
         void roads() {
-            int minX=-21, minZ=-29, width=56, depth=50;
+            int minX=-48, minZ=-22, width=83, depth=39;
             int[][] levels=grade.roadLevels(minX,minZ,width,depth);
             for (int row=0; row<depth; row++) {
                 int z=minZ+row;

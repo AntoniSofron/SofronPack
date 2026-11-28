@@ -1,6 +1,6 @@
 {
   "biomes": "minecraft:plains",
-  "step": "surface_structures",
+  "step": "underground_decoration",
   "spawn_overrides": {},
   "type": "sofronpack:village",
   "terrain_adaptation": "none"
