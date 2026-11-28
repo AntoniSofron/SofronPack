@@ -6,11 +6,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.*;
@@ -27,6 +29,29 @@ public final class VillageStructure extends Structure {
     public static void register() {
         Registry.register(BuiltInRegistries.STRUCTURE_PIECE, Identifier.parse("sofronpack:village_ground"), VillageGround.TYPE);
         Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Identifier.parse("sofronpack:village"), TYPE);
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
+            if (!generated) return;
+            for (var start : chunk.getAllStarts().values()) {
+                if (!(start.getStructure() instanceof VillageStructure) || !start.isValid()) continue;
+                int x=chunk.getPos().getMiddleBlockX(), z=chunk.getPos().getMiddleBlockZ();
+                for (var piece : start.getPieces()) {
+                    var box=piece.getBoundingBox();
+                    // The 15x15 fountain is centered inside its start chunk in every rotation.
+                    if (!(piece instanceof PoolElementStructurePiece) || box.minX()!=x-7 || box.maxX()!=x+7
+                            || box.minZ()!=z-7 || box.maxZ()!=z+7 || box.getYSpan()!=4) continue;
+                    // Neighboring chunks may extend ore veins across the boundary after
+                    // this chunk's decoration pass. Finalize the authored stone squares once.
+                    var pos=new BlockPos.MutableBlockPos();
+                    for (int dz=-6; dz<=6; dz++) for (int dx=-6; dx<=6; dx++) {
+                        if (((dx+dz)&1)==0) continue;
+                        pos.set(x+dx,box.minY(),z+dz);
+                        if (!chunk.getBlockState(pos).is(Blocks.STONE))
+                            level.setBlock(pos,Blocks.STONE.defaultBlockState(),2);
+                    }
+                    break;
+                }
+            }
+        });
     }
     private VillageStructure(StructureSettings settings) { super(settings); }
     @Override public StructureType<?> type() { return TYPE; }
