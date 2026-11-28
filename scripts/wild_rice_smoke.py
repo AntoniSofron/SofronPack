@@ -39,6 +39,12 @@ def check_apple_ground():
     print("PASS: both apple generators require soil and reject crowns and logs", flush=True)
 
 def check_plains_village():
+    import tempfile
+    with tempfile.TemporaryDirectory() as classes:
+        subprocess.run(["javac", "-d", classes,
+                        "src/main/java/pl/sofron/terralab/villages/VillageGrade.java",
+                        "scripts/VillageGradeCheck.java"], cwd=ROOT, check=True)
+        subprocess.run(["java", "-cp", classes, "pl.sofron.terralab.villages.VillageGradeCheck"], check=True)
     result = rcon("locate structure minecraft:village_plains")
     match = re.search(r"\[(-?\d+), [^,]+, (-?\d+)\]", result)
     if not match:
