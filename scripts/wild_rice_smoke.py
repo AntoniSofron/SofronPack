@@ -38,6 +38,40 @@ def check_apple_ground():
         rcon("fill 32 279 32 47 307 47 minecraft:air")
     print("PASS: both apple generators require soil and reject crowns and logs", flush=True)
 
+def check_house_exteriors():
+    # Coordinates of the top of each opening in the original house templates.
+    facades = {
+        "house": [(2,0,"north"), (4,2,"east"), (4,4,"east")],
+        "house_corner": [(0,2,"west"), (2,4,"south"), (4,6,"west"), (6,8,"south")],
+        "house_corner_alt": [(0,2,"west"), (0,4,"west"), (2,0,"north"), (4,0,"north")],
+        "house_farm": [(0,2,"west"), (0,4,"west"), (4,2,"east"), (4,4,"east")],
+        "house_farm_alt": [(0,2,"west"), (2,4,"south"), (4,4,"south")],
+    }
+    directions = ["north", "east", "south", "west"]
+    offsets = [(0,-1), (1,0), (0,1), (-1,0)]
+    rotations = ["none", "clockwise_90", "180", "counterclockwise_90"]
+    for turns, rotation in enumerate(rotations):
+        def rotate(x, z):
+            for _ in range(turns):
+                x, z = -z, x
+            return x, z
+        for name, openings in facades.items():
+            rcon("fill 29 269 29 49 280 49 minecraft:air")
+            rcon(f"place template sofronpack:village/plains/{name} 39 270 39 {rotation}")
+            ox, oz = rotate(-1,-1)
+            rcon(f"place template sofronpack:village/plains/exterior_torches/{name} {39+ox} 274 {39+oz} {rotation}")
+            for x, z, facing in openings:
+                index = directions.index(facing)
+                dx, dz = offsets[index]
+                tx, tz = rotate(x+dx,z+dz)
+                expect(f"block {39+tx} 274 {39+tz} minecraft:wall_torch[facing={directions[(index+turns)%4]}]")
+            if name.startswith("house_farm"):
+                x, z = rotate(6,6) if name == "house_farm" else rotate(0,6)
+                expect(f"block {39+x} 270 {39+z} minecraft:grass_block")
+                for y in (271,272):
+                    expect(f"block {39+x} {y} {39+z} minecraft:oak_fence")
+    print("PASS: 72 exterior torches and both closed yard fences across four rotations", flush=True)
+
 def check_fountain_stone(x, z):
     # Locate reports the starting chunk. Its midpoint is the center of the fountain.
     cx, cz = (x // 16) * 16 + 8, (z // 16) * 16 + 8
@@ -151,6 +185,16 @@ def main():
             check_apple_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_plains_village()
+                rcon("forceload add 16 16 63 63")
+                try:
+                    deadline = time.monotonic() + 30
+                    while "Test passed" not in rcon("execute if loaded 29 270 29 if loaded 49 270 49"):
+                        if time.monotonic() > deadline:
+                            raise AssertionError("House test chunks did not load")
+                        time.sleep(0.5)
+                    check_house_exteriors()
+                finally:
+                    rcon("forceload remove 16 16 63 63")
             assert not list(RUN.rglob("sofronpack-extended-world")), "Dedicated server created a LOD archive"
             print("PASS: wild rice game runtime smoke", flush=True)
         finally:

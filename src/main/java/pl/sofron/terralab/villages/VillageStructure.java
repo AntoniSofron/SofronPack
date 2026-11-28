@@ -126,6 +126,12 @@ public final class VillageStructure extends Structure {
                 int support=box.minY()-1;
                 ground.add(new VillageGround(new BlockPos(box.minX(),support,box.minZ()),
                         new BlockPos(box.maxX(),support,box.maxZ()), VillageGround.Surface.FOUNDATION, Direction.NORTH));
+                if (name.startsWith("house")) {
+                    Rotation facing=orientation.getRotated(local);
+                    // The one-block margin holds torches beyond the footprint of the walls.
+                    BlockPos origin=position(x,y+grade.level(pad),z).offset(new BlockPos(-1,4,-1).rotate(facing));
+                    add(PREFIX+"exterior_torches/"+name,origin,facing);
+                }
             });
             return pad;
         }
