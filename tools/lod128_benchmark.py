@@ -7,7 +7,6 @@ Does not install packages, modify the original checkout or run during Build.
 from __future__ import annotations
 
 import argparse
-import gzip
 import os
 from pathlib import Path
 import re
@@ -32,9 +31,18 @@ public final class FrameProbe {
         try {for(String s:Files.readAllLines(Path.of(path)))if(s.startsWith(name+":"))return Long.parseLong(s.split("\\s+")[1]);}catch(Exception e){throw new RuntimeException(e);}return -1;
     }
     public static void frame(Minecraft mc) {
-        if(done||mc.getConnection()==null)return;
+        if(done||mc.player==null||mc.getSingleplayerServer()==null)return;
         long now=System.nanoTime();
-        if(init==0){init=now;var c=mc.getConnection();c.sendCommand("gamemode spectator");c.sendCommand("tp @s 40 180 42 150 16");c.sendCommand("weather clear 600");c.sendCommand("time set noon");return;}
+        if(init==0){
+            init=now;
+            var server=mc.getSingleplayerServer();
+            server.execute(()->{
+                var source=server.createCommandSourceStack();
+                for(String command:List.of("gamemode spectator @a","tp @a 40 180 42 150 16","weather clear 600","time set noon"))
+                    server.getCommands().performPrefixedCommand(source,command);
+            });
+            return;
+        }
         if(now-init <= 10_000_000_000L) {
             if(openingLast!=0){double ms=(now-openingLast)*1e-6;worst=Math.max(worst,ms);if(ms>50)opening50++;if(ms>100)opening100++;if(ms>250)opening250++;}
             openingLast=now;
@@ -87,11 +95,6 @@ def benchmark(ref, backend, logs, number, require_overview):
                     stdout=log, stderr=subprocess.STDOUT, timeout=420)
                 save = runtime / "saves" / "PerfWorld"
                 shutil.copytree(runtime / "sofronpack-wild-rice-smoke", save)
-                dat = save / "level.dat"
-                raw = gzip.decompress(dat.read_bytes())
-                key = b"\x01\x00\x0dallowCommands"
-                offset = raw.index(key) + len(key)
-                dat.write_bytes(gzip.compress(raw[:offset] + b"\x01" + raw[offset+1:]))
                 (runtime / "config/sofronpack-extended-world.json").write_text(
                     '{"enabled":true}\n', encoding="utf-8")
                 (runtime / "options.txt").write_text(

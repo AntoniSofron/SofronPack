@@ -1,0 +1,40 @@
+name: Compare LOD rendering on the same runner
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Baseline revision
+        default: cd5c1aff4198fb7be2cd0f58e0bf0c405b8e9838
+        required: true
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lod-comparison.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Compare the same camera path with both leaf details enabled
+        env:
+          BASELINE: ${{ inputs.baseline || 'cd5c1aff4198fb7be2cd0f58e0bf0c405b8e9838' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
+          python3 tools/lod128_benchmark.py --backend vulkan --ref "$BASELINE" --ref "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lod-comparison
+          path: bench-results/
