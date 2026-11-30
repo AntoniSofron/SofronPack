@@ -69,7 +69,7 @@ public final class ExtendedWorldLodRenderer {
     private static final int MAX_PENDING = 16;
     private static final int GPU_UPLOADS_PER_FRAME = 4;
     // Prevent first-frame GPU spikes when restoring many large forest meshes.
-    private static final int GPU_BYTES_PER_FRAME = 8 * 1024 * 1024;
+    private static final int GPU_BYTES_PER_FRAME = 1024 * 1024;
     private static final long GPU_UPLOAD_TIME_BUDGET_NS = 2_000_000L;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(job -> {
         Thread thread = new Thread(job, "SofronPack-LOD-Mesh");
@@ -79,6 +79,10 @@ public final class ExtendedWorldLodRenderer {
     private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh();
     private static ExtendedVolumeMesh volumes = new ExtendedVolumeMesh();
     private record Pending(long detail, CompletableFuture<ExtendedLodMeshCache.Packed> result) {}
+    // Only one replacement region is staged at a time. Its old tile stays drawable.
+    private static ExtendedGpuGeometryArena.Region stagedRegion;
+    private static long stagedKey;
+    private static int stagedBytes;
     private static final Map<Long, Pending> pending = new HashMap<>();
     private static final long FRAME_MESH_BUDGET_NS = 5_000_000L;
     // No artificial 20-chunk normal view cap or 128/256 MiB GPU quotas:
@@ -540,8 +544,9 @@ public final class ExtendedWorldLodRenderer {
         int tx = (int)(key >> 32), tz = (int)key;
         if (outsideHorizon(tx, tz, queueX, queueZ)) return;
         GpuTile current = MESHES.get(key);
+        long detail = detailAt(tx, tz, queueX, queueZ);
         boolean reduction = current != null && ExtendedLodLevels.requiresCoarsening(
-                current.detail(), detailAt(tx, tz, queueX, queueZ));
+                current.detail(), detail);
         // New geometry and upgrades are view-prioritised. Downgrades must
         // also run behind the player or old 1x1 GPU meshes never get reduced.
         if (!reduction && !isInView(tx, tz, queueX * 16d + 8,
@@ -550,7 +555,7 @@ public final class ExtendedWorldLodRenderer {
         int band = pl.sofron.extended.ExtendedLodStages.indexForRadius(Math.max(Math.abs(dx), Math.abs(dz)));
         int pass = band * 2 + (current != null ? 1 : 0);
         boolean cached = ExtendedLodMeshCache.hasSaved(
-                ExtendedVoxelStore.meshCacheDirectory(), tx, tz, detailAt(tx, tz, queueX, queueZ));
+                ExtendedVoxelStore.meshCacheDirectory(), tx, tz, detail);
         queued.add(key);
         Candidate candidate = new Candidate(key, pass, (long)dx * dx + (long)dz * dz, cached);
         if (reduction) reductions.add(candidate);
@@ -569,6 +574,13 @@ public final class ExtendedWorldLodRenderer {
     }
 
     private static long detailAt(int tx, int tz, int cx, int cz) {
+        int x0 = tx * TILE - cx, z0 = tz * TILE - cz;
+        int x1 = x0 + TILE - 1, z1 = z0 + TILE - 1;
+        int nearest = Math.max(0, Math.max(Math.max(x0, -x1), Math.max(z0, -z1)));
+        int farthest = Math.max(Math.max(-x0, x1), Math.max(-z0, z1));
+        int ringAtEdge = ExtendedLodLevels.ringFor(farthest);
+        if (ringAtEdge == ExtendedLodLevels.ringFor(nearest))
+            return 0x55555555L * ringAtEdge; // Sixteen identical two-bit levels.
         long levels = 0;
         for (int z = 0; z < TILE; z++) for (int x = 0; x < TILE; x++) {
             int ring = ExtendedLodLevels.ringForChunk(
@@ -709,15 +721,39 @@ public final class ExtendedWorldLodRenderer {
             if (!job.result.isDone()) continue;
             var mesh = job.result.join();
             int bytes = mesh.vertices().remaining();
-            if (uploaded > 0 && transferredBytes + (long) bytes > GPU_BYTES_PER_FRAME)
-                continue; // Keep the completed job for a following render frame.
-            jobs.remove();
             long key = entry.getKey();
             int tx = (int)(key >> 32), tz = (int)key;
-            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ) continue;
+            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ) {
+                jobs.remove();
+                if (stagedRegion != null && stagedKey == key) discardStagedUpload();
+                continue;
+            }
+            ExtendedGpuGeometryArena.Region completed = null;
+            if (bytes > GPU_BYTES_PER_FRAME) {
+                if (stagedRegion != null && stagedKey != key) continue;
+                int budget = GPU_BYTES_PER_FRAME - transferredBytes;
+                if (budget == 0) break;
+                if (stagedRegion == null) {
+                    if (geometryArena == null) geometryArena = new ExtendedGpuGeometryArena(device);
+                    stagedRegion = geometryArena.allocate(bytes);
+                    stagedKey = key;
+                    stagedBytes = 0;
+                }
+                int count = Math.min(budget, bytes - stagedBytes);
+                var part = mesh.vertices().slice(mesh.vertices().position() + stagedBytes, count);
+                stagedRegion.upload(stagedBytes, part);
+                transferredBytes += count;
+                stagedBytes += count;
+                if (stagedBytes < bytes) break;
+                completed = stagedRegion;
+                stagedRegion = null;
+            } else {
+                if (bytes > GPU_BYTES_PER_FRAME - transferredBytes) continue;
+                transferredBytes += bytes;
+            }
+            jobs.remove();
             if (DIRTY.contains(key)) enqueue(key);
             uploaded++;
-            transferredBytes += bytes;
             if (mesh.quads() == 0) {
                 GpuTile previous = MESHES.remove(key);
                 if (previous != null) previous.close();
@@ -730,7 +766,10 @@ public final class ExtendedWorldLodRenderer {
             if (geometryArena == null) geometryArena = new ExtendedGpuGeometryArena(device);
             GpuTile previous = MESHES.get(key);
             ExtendedGpuGeometryArena.Region region;
-            if (previous != null && previous.region != null && previous.region.size() >= packed.remaining()
+            if (completed != null) {
+                if (previous != null) previous.close();
+                region = completed;
+            } else if (previous != null && previous.region != null && previous.region.size() >= packed.remaining()
                     && previous.region.size() <= (long)packed.remaining() * 2) {
                 // Reuse similarly sized regions to avoid needless GPU churn.
                 region = previous.region;
@@ -747,7 +786,7 @@ public final class ExtendedWorldLodRenderer {
             }
             // Keep the original buffer view stable until deferred cache I/O
             // finishes, even if the GPU backend consumes the upload view.
-            region.upload(packed.duplicate());
+            if (completed == null) region.upload(0, packed.duplicate());
             MESHES.put(key, new GpuTile(region, region.slice(packed.remaining()), mesh.quads(), job.detail));
             if (mesh.fromDisk()) {
                 // Restore the previously visible terrain first; then, if a
@@ -803,7 +842,15 @@ public final class ExtendedWorldLodRenderer {
         return length < 128 || (dx * lookX + dz * lookZ) >= -length * .2;
     }
 
+    private static void discardStagedUpload() {
+        if (stagedRegion != null) {
+            stagedRegion.close();
+            stagedRegion = null;
+        }
+    }
+
     private static void clearMeshes() {
+        discardStagedUpload();
         for (Pending job : pending.values()) job.result.cancel(false);
         pending.clear();
         readyColumns.clear();

@@ -17,7 +17,10 @@ import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import pl.sofron.extended.ExtendedVoxelMesher;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +32,9 @@ import java.util.Map;
 public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialResolver {
     private final Map<String, ExtendedVoxelMesher.MaterialUV[]> materials = new HashMap<>();
     private final Map<String, ExtendedVoxelMesher.ModelFace[]> shapes = new HashMap<>();
+    private final Set<String[]> resolvedPalettes = Collections.newSetFromMap(new WeakHashMap<>());
+    private ExtendedVoxelMesher.MaterialResolver published;
+    private int publishedSize;
     private Object previousModels;
     private static final Direction[] FACES = {
             Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH,
@@ -36,6 +42,8 @@ public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialRes
     };
 
     public void clear() {
+        resolvedPalettes.clear();
+        published = null;
         materials.clear();
         shapes.clear();
         previousModels = null;
@@ -63,25 +71,26 @@ public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialRes
 
     /** Resolve live game models here before handing immutable UV tables to the worker. */
     ExtendedVoxelMesher.MaterialResolver snapshot(pl.sofron.extended.ExtendedVoxelStore.VoxelChunk[] chunks) {
-        Map<String, ExtendedVoxelMesher.MaterialUV[]> table = new HashMap<>();
-        for (String name : pl.sofron.extended.ExtendedTerrainPreview.MATERIALS)
-            if (!name.equals("minecraft:air")) table.put(name, materials.computeIfAbsent(name, this::extract));
+        if (published == null) {
+            for (String name : pl.sofron.extended.ExtendedTerrainPreview.MATERIALS)
+                if (!name.equals("minecraft:air")) materials.computeIfAbsent(name, this::extract);
+        }
         for (var chunk : chunks) {
-            if (chunk == null) continue;
+            if (chunk == null || resolvedPalettes.contains(chunk.palette())) continue;
             for (String name : chunk.palette()) {
-                if (!name.equals("minecraft:air"))
-                    table.computeIfAbsent(name, id -> materials.computeIfAbsent(id, this::extract));
+                if (!name.equals("minecraft:air")) materials.computeIfAbsent(name, this::extract);
             }
+            resolvedPalettes.add(chunk.palette());
         }
-        Map<String, ExtendedVoxelMesher.ModelFace[]> models = new HashMap<>();
-        for (String id : table.keySet()) {
-            var shape = shapes.get(id);
-            if (shape != null) models.put(id, shape);
-        }
-        return new ExtendedVoxelMesher.MaterialResolver() {
+        if (published != null && publishedSize == materials.size()) return published;
+        var table = Map.copyOf(materials);
+        var models = Map.copyOf(shapes);
+        publishedSize = table.size();
+        published = new ExtendedVoxelMesher.MaterialResolver() {
             public ExtendedVoxelMesher.MaterialUV face(String id, Direction dir) { return table.get(id)[faceIndex(dir)]; }
             public ExtendedVoxelMesher.ModelFace[] model(String id) { return models.get(id); }
         };
+        return published;
     }
 
     private ExtendedVoxelMesher.MaterialUV[] extract(String name) {

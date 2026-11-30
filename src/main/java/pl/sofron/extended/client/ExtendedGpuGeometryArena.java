@@ -68,12 +68,12 @@ public final class ExtendedGpuGeometryArena implements AutoCloseable {
             return page.buffer.slice(offset, bytes);
         }
 
-        public void upload(ByteBuffer source) {
+        public void upload(int destinationOffset, ByteBuffer source) {
             int length = source.remaining();
-            if (length == 0 || length > size)
+            if (released || destinationOffset < 0 || length == 0 || length > size - destinationOffset)
                 throw new IllegalArgumentException("Bad packed quad upload");
             var encoder = device.createCommandEncoder();
-            encoder.writeToBuffer(slice(length), source);
+            encoder.writeToBuffer(page.buffer.slice(offset + destinationOffset, length), source);
             encoder.submit();
         }
 
