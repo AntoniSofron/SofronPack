@@ -23,7 +23,7 @@ public final class ExtendedVoxelStore {
     public static final int CELL = 1;
     public static final int GRID = 16 / CELL;
     private static final int MAGIC = 0x53465634; // SFV4
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
     private static final int LEGACY_VERSION = 4;
     private static final int MAX_RECORD = 1_048_576;
     private static volatile Session current;
@@ -131,6 +131,7 @@ public final class ExtendedVoxelStore {
                     header.writeInt(VERSION);
                 }
             }
+            boolean upgradeHeader;
             long lastGood = 8L;
             try (DataInputStream in = new DataInputStream(new BufferedInputStream(
                     Files.newInputStream(file), 65536))) {
@@ -138,7 +139,8 @@ public final class ExtendedVoxelStore {
                 if (magic != MAGIC || (version < LEGACY_VERSION || version > VERSION)) {
                     throw new IOException("Unsupported voxel cache: " + file);
                 }
-                legacyArchive = version < VERSION;
+                upgradeHeader = version < VERSION;
+                legacyArchive = version < 6;
                 repackV4 = version == LEGACY_VERSION;
                 while (true) {
                     int size;
@@ -168,9 +170,9 @@ public final class ExtendedVoxelStore {
                 }
             }
             archiveBytes = lastGood;
-            // The v6 reader accepts both old and new payloads. Upgrade only
+            // The v7 reader accepts both old and new payloads. Upgrade only
             // the header before appending; the old data are never discarded.
-            if (legacyArchive) {
+            if (upgradeHeader) {
                 try (RandomAccessFile header = new RandomAccessFile(file.toFile(), "rw")) {
                     header.seek(4);
                     header.writeInt(VERSION);

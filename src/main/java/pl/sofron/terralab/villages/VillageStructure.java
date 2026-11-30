@@ -2,9 +2,9 @@ package pl.sofron.terralab.villages;
 
 import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.minecraft.core.BlockPos;
@@ -66,6 +66,10 @@ public final class VillageStructure extends Structure {
         if (y < c.chunkGenerator().getSeaLevel() || y > 200) return Optional.empty();
         var center = new BlockPos(x,y,z);
         var layout = new Layout(c, center, Rotation.getRandom(c.random()));
+        // These four plaza corners are always sampled by fitsTerrain. Reject
+        // unsuitable sites before resolving templates and constructing roads.
+        for (int dx : new int[]{-7,7}) for (int dz : new int[]{-7,7})
+            if (!layout.suitable(x+dx,z+dz)) return Optional.empty();
         layout.plan();
         if (!layout.fitsTerrain()) return Optional.empty();
         return Optional.of(new GenerationStub(center, layout::addTo));
@@ -78,17 +82,35 @@ public final class VillageStructure extends Structure {
         final List<PoolElementStructurePiece> buildings = new ArrayList<>();
         final List<VillageGround> ground = new ArrayList<>();
 
-        final Map<Long,Integer> samples = new HashMap<>();
+        final Long2IntOpenHashMap heights = new Long2IntOpenHashMap();
+        final Long2IntOpenHashMap samples = new Long2IntOpenHashMap();
         final VillageGrade grade = new VillageGrade(this::terrain);
-        final java.util.Set<Long> paths = new java.util.HashSet<>();
+        final LongOpenHashSet paths = new LongOpenHashSet();
 
         static long key(int x,int z) { return ((long)x<<32)|Integer.toUnsignedLong(z); }
 
         int sample(int x,int z) {
-            return samples.computeIfAbsent(key(x,z), ignored -> {
-                BlockPos p=position(x,0,z);
-                return height(context,p.getX(),p.getZ())-center.getY();
-            });
+            long key=key(x,z);
+            int value=samples.get(key);
+            if (value!=Integer.MIN_VALUE) return value;
+            BlockPos pos=position(x,0,z);
+            value=terrainHeight(pos.getX(),pos.getZ())-center.getY();
+            samples.put(key,value);
+            return value;
+        }
+
+        int terrainHeight(int x,int z) {
+            long key=key(x,z);
+            int y=heights.get(key);
+            if (y!=Integer.MIN_VALUE) return y;
+            y=height(context,x,z);
+            heights.put(key,y);
+            return y;
+        }
+
+        boolean suitable(int x,int z) {
+            int h=terrainHeight(x,z);
+            return h>=context.chunkGenerator().getSeaLevel() && Math.abs(h-center.getY())<=4;
         }
 
         int terrain(int x,int z) {
@@ -98,6 +120,8 @@ public final class VillageStructure extends Structure {
         }
 
         Layout(GenerationContext context, BlockPos center, Rotation orientation) {
+            samples.defaultReturnValue(Integer.MIN_VALUE);
+            heights.defaultReturnValue(Integer.MIN_VALUE);
             this.context = context;
             this.center = center;
             this.orientation = orientation;
@@ -276,15 +300,11 @@ public final class VillageStructure extends Structure {
         }
 
         boolean fitsTerrain() {
-            Map<Long,Integer> heights = new HashMap<>();
             for (var strip : ground) {
                 var box = strip.getBoundingBox();
                 for (int x=box.minX();; x=Math.min(x+5,box.maxX())) {
                     for (int z=box.minZ();; z=Math.min(z+5,box.maxZ())) {
-                        final int sx=x, sz=z;
-                        int h=heights.computeIfAbsent(((long)x<<32)|Integer.toUnsignedLong(z),
-                                ignored -> height(context,sx,sz));
-                        if (h < context.chunkGenerator().getSeaLevel() || Math.abs(h-center.getY())>4) return false;
+                        if (!suitable(x,z)) return false;
                         if (z==box.maxZ()) break;
                     }
                     if (x==box.maxX()) break;

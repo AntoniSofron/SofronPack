@@ -46,7 +46,9 @@ final class VillageGrade {
     int level(int pad) { return levels[pad]; }
 
     boolean occupied(int x, int z) {
-        return pads.stream().anyMatch(p -> p.distance(x,z,x,z)==0);
+        for (int i=0; i<pads.size(); i++)
+            if (pads.get(i).distance(x,z,x,z)==0) return true;
+        return false;
     }
 
     int[][] roadLevels(int minX, int minZ, int width, int depth) {

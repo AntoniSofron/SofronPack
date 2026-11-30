@@ -17,10 +17,11 @@ abstract class SingleOreSpriteMixin {
     private void sofron$preserveLeafAlias(SpriteSource.Output output, Identifier id,
             net.minecraft.server.packs.resources.Resource resource) {
         var source = ((SingleFile)(Object)this).resourceId();
-        if (!source.equals(id) && OreMasks.isLeafDetail(source.getPath())) {
+        var side = OreMasks.leafSide(source.getPath());
+        if (!source.equals(id) && side != null) {
             output.add(id, loader -> {
                 var contents = loader.loadSprite(id, resource);
-                OreMasks.markLeafAlias(contents);
+                OreMasks.markLeafAlias(contents, side);
                 return contents;
             });
         } else {

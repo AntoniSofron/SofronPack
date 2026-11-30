@@ -8,7 +8,7 @@ import java.util.zip.DataFormatException;
 /** Lossless full-resolution voxel codec. Legacy SFV4 zlib streams remain readable. */
 public final class ExtendedVoxelCodec {
     private static final int GRID_AREA = 256;
-    private static final int BITS = 1, COLUMN_RUNS = 2;
+    private static final int BITS = 1, COLUMN_RUNS = 2, STRATA = 3, SPARSE_LAYERS = 4;
     private static final int HEADER = 6;
     private ExtendedVoxelCodec() {}
 
@@ -16,12 +16,17 @@ public final class ExtendedVoxelCodec {
         if (paletteSize < 1 || paletteSize > 32767 || cells.length % GRID_AREA != 0)
             throw new IllegalArgumentException("Invalid voxel volume");
         int bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
-        byte[] legacy = new byte[cells.length * 2];
-        byte[] packed = new byte[(cells.length * bits + 7) / 8];
+        byte[] strata = encodeStrata(cells, paletteSize);
+        if (strata != null) return strata;
         // Both target arrays are zero-initialized. Air above the surface does
         // not need conversion to bytes or bit-packing, but remains in the stream.
         int used = cells.length;
         while (used > 0 && cells[used - 1] == 0) used--;
+        byte[] buffer = new byte[8192];
+        byte[] sparse = encodeSparseLayers(cells, used, paletteSize, buffer);
+        if (sparse != null) return sparse;
+        byte[] legacy = new byte[cells.length * 2];
+        byte[] packed = new byte[(cells.length * bits + 7) / 8];
         int accumulator = 0, count = 0, pos = 0;
         for (int i = 0; i < used; i++) {
             int value = cells[i] & 65535;
@@ -39,7 +44,6 @@ public final class ExtendedVoxelCodec {
         if (count != 0) packed[pos] = (byte)accumulator;
         // Every candidate is exact; never store a larger stream than the
         // original fast zlib representation. No downsampling or eviction.
-        byte[] buffer = new byte[8192];
         byte[] best = compress(legacy, 0, buffer, null);
         best = compress(packed, BITS, buffer, best);
         ByteArrayOutputStream runs = new ByteArrayOutputStream();
@@ -62,6 +66,50 @@ public final class ExtendedVoxelCodec {
         return compress(runs.toByteArray(), COLUMN_RUNS, buffer, best);
     }
 
+    private static byte[] encodeSparseLayers(short[] cells, int used, int paletteSize, byte[] buffer) {
+        // In terrain layers one state usually dominates. Store its ID and only
+        // the positions and states of exceptions. Cap scratch space on noisy data.
+        int limit = cells.length / 8;
+        ByteArrayOutputStream raw = new ByteArrayOutputStream(Math.min(1024, limit));
+        for (int start=0; start<used; start+=GRID_AREA) {
+            int base=cells[start+128];
+            if (base<0 || base>=paletteSize) throw new IllegalArgumentException("Invalid layer state");
+            varint(raw,base);
+            int previous=-1;
+            for (int x=0; x<GRID_AREA; x++) {
+                int value=cells[start+x];
+                if (value==base) continue;
+                if (value<0 || value>=paletteSize) throw new IllegalArgumentException("Invalid layer state");
+                varint(raw,x-previous);
+                varint(raw,value);
+                previous=x;
+            }
+            raw.write(0);
+            if (raw.size()>limit) return null;
+        }
+        return compress(raw.toByteArray(),SPARSE_LAYERS,buffer,null);
+    }
+
+    private static byte[] encodeStrata(short[] cells, int paletteSize) {
+        if (cells.length==0) return null;
+        // A few homogeneous spans (void, flat worlds and layered previews)
+        // fit in a tiny self-contained stream without a compression context.
+        ByteArrayOutputStream out = new ByteArrayOutputStream(32);
+        out.write(0);
+        out.write(STRATA);
+        for (int i=0; i<cells.length;) {
+            int end=i+1;
+            short value=cells[i];
+            if (value<0 || value>=paletteSize) throw new IllegalArgumentException("Invalid palette index");
+            while (end<cells.length && cells[end]==value) end++;
+            varint(out,end-i);
+            varint(out,value);
+            if (out.size()>24) return null;
+            i=end;
+        }
+        return out.toByteArray();
+    }
+
     public static boolean legacy(byte[] encoded) {
         return encoded.length != 0 && encoded[0] != 0;
     }
@@ -80,11 +128,42 @@ public final class ExtendedVoxelCodec {
             }
             return result;
         }
+        if (encoded.length>=2 && encoded[1]==STRATA) {
+            int[] pos={2};
+            int cell=0;
+            while (cell<cellCount) {
+                int run=readVarint(encoded,pos), value=readVarint(encoded,pos);
+                if (run<1 || run>cellCount-cell || value>=paletteSize)
+                    throw new IllegalArgumentException("Invalid stratum");
+                if (value!=0) java.util.Arrays.fill(result,cell,cell+run,(short)value);
+                cell+=run;
+            }
+            if (pos[0]!=encoded.length) throw new IllegalArgumentException("Trailing strata");
+            return result;
+        }
         if (encoded.length <= HEADER) throw new IllegalArgumentException("Truncated voxel stream");
         int mode = encoded[1] & 255;
         int length = (encoded[2] & 255) << 24 | (encoded[3] & 255) << 16
                 | (encoded[4] & 255) << 8 | (encoded[5] & 255);
         int bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
+        if (mode == SPARSE_LAYERS) {
+            if (length<1 || length>cellCount/8) throw new IllegalArgumentException("Invalid sparse layer length");
+            byte[] raw=inflate(encoded,HEADER,length);
+            int[] pos={0};
+            for (int start=0; pos[0]<length; start+=GRID_AREA) {
+                int base=readVarint(raw,pos);
+                if (start>=cellCount || base>=paletteSize) throw new IllegalArgumentException("Invalid layer");
+                if (base!=0) java.util.Arrays.fill(result,start,start+GRID_AREA,(short)base);
+                int x=-1;
+                for (int gap; (gap=readVarint(raw,pos))!=0;) {
+                    x+=gap;
+                    int value=readVarint(raw,pos);
+                    if (x>=GRID_AREA || value>=paletteSize) throw new IllegalArgumentException("Invalid layer exception");
+                    result[start+x]=(short)value;
+                }
+            }
+            return result;
+        }
         if (mode == BITS) {
             if (length != (cellCount * bits + 7) / 8)
                 throw new IllegalArgumentException("Invalid packed length");

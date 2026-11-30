@@ -19,11 +19,17 @@ import pl.sofron.light.emissive.OreMasks;
 @Mixin(value = BlockRenderer.class, remap = false)
 abstract class OreMeshMixin extends AbstractBlockRenderContext {
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;
+    @Unique private boolean sofron$topLeaves, sofron$bottomLeaves;
+    @Unique private OreMasks sofron$atlas;
     @Unique private long sofron$lastOre;
 
     @Inject(method = "prepare", at = @At("RETURN"))
     private void sofron$newMesh(CallbackInfo ci) {
-        sofron$checkSection = !OreMasks.current().leafDetails().isEmpty();
+        sofron$atlas = OreMasks.current();
+        var config = pl.sofron.extended.ExtendedWorldConfig.get();
+        sofron$topLeaves = config.topLeaves;
+        sofron$bottomLeaves = config.bottomLeaves;
+        sofron$checkSection = !sofron$atlas.leafDetails().isEmpty() && (sofron$topLeaves || sofron$bottomLeaves);
         sofron$distant = false;
         sofron$omitted = false;
         sofron$lastOre = Long.MIN_VALUE;
@@ -35,9 +41,15 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
             sofron$checkSection = false;
             sofron$distant = LeafDetailRange.distant(((LevelSliceAccessor)(Object)slice).sofron$level(), pos);
         }
-        if (!sofron$distant) return;
+        if (!sofron$distant && sofron$topLeaves && sofron$bottomLeaves) return;
         var sprite = quad.sprite(SpriteFinderCache.forBlockAtlas());
-        if (sprite != null && OreMasks.current().leafDetails().contains(sprite)) {
+        var side = sprite == null ? null : sofron$atlas.leafDetails().get(sprite);
+        if (side != null) {
+            if (side == OreMasks.LeafSide.TOP ? !sofron$topLeaves : !sofron$bottomLeaves) {
+                ci.cancel();
+                return;
+            }
+            if (!sofron$distant) return;
             if (!sofron$omitted) {
                 sofron$distant = LeafDetailRange.register(((LevelSliceAccessor)(Object)slice).sofron$level(), pos);
                 sofron$omitted = sofron$distant;
@@ -52,8 +64,8 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         int bits = material.bits();
         var base = quad.sprite(SpriteFinderCache.forBlockAtlas());
         if (base == null) return bits;
-        var atlas = OreMasks.current();
-        if (atlas.leafDetails().contains(base)) {
+        var atlas = sofron$atlas;
+        if (atlas.leafDetails().containsKey(base)) {
             return bits | 0x80 | ((pos.getX() & 3) << 3) | ((pos.getZ() & 3) << 5);
         }
         if (!atlas.pairs().containsKey(base)) {
@@ -72,7 +84,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/buffers/ChunkModelBuilder;addSprite(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V"))
     private void sofron$animatePairedMask(ChunkModelBuilder builder, TextureAtlasSprite base) {
         builder.addSprite(base);
-        var mask = OreMasks.current().pairs().get(base);
+        var mask = sofron$atlas.pairs().get(base);
         if (mask != null) builder.addSprite(mask);
     }
 }

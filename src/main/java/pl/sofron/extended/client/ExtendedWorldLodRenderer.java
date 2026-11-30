@@ -169,10 +169,12 @@ public final class ExtendedWorldLodRenderer {
     private static pl.sofron.extended.LodRgbLighting.Settings lightingSettings;
     private static pl.sofron.extended.LodRgbLighting.Settings currentLighting(){
         var cfg=pl.sofron.light.SofronPackLightClient.CONFIG;
-        return new pl.sofron.extended.LodRgbLighting.Settings(
-                cfg!=null&&cfg.dynamicLighting&&cfg.coloredLighting&&cfg.stationaryBlockLighting,
-                cfg==null?10f:(float)cfg.dynamicLightRadius,
-                pl.sofron.light.engine.BlockLightRules.snapshot());
+        boolean enabled = cfg!=null && cfg.dynamicLighting && cfg.coloredLighting && cfg.stationaryBlockLighting;
+        float radius = cfg==null ? 10f : (float)cfg.dynamicLightRadius;
+        var rules = pl.sofron.light.engine.BlockLightRules.snapshot();
+        if (lightingSettings != null && lightingSettings.rules()==rules
+                && lightingSettings.enabled()==enabled && lightingSettings.radius()==radius) return lightingSettings;
+        return new pl.sofron.extended.LodRgbLighting.Settings(enabled,radius,rules);
     }
 
     private static void prepareFrameInternal(double cameraX, double cameraZ) {

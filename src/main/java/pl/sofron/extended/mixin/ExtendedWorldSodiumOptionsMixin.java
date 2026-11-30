@@ -25,6 +25,8 @@ public abstract class ExtendedWorldSodiumOptionsMixin {
         remap = false, require = 0)
     private OptionGroupBuilder sofron$insertExtendedWorld(
             OptionGroupBuilder group, @Local(argsOnly = true) ConfigBuilder builder) {
-        return group.addOption(ExtendedWorldOptions.build(builder));
+        return group.addOption(ExtendedWorldOptions.build(builder))
+                .addOption(ExtendedWorldOptions.leafDetail(builder, true))
+                .addOption(ExtendedWorldOptions.leafDetail(builder, false));
     }
 }

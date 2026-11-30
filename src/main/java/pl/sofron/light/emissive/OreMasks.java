@@ -4,8 +4,6 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
 import java.util.Collections;
 import java.util.WeakHashMap;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -13,20 +11,23 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
-public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Set<TextureAtlasSprite> leafDetails, ByteBuffer rectangles) {
-    private static volatile OreMasks current = new OreMasks(Map.of(), Set.of(), allocate(16));
+public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Map<TextureAtlasSprite, LeafSide> leafDetails, ByteBuffer rectangles) {
+    private static volatile OreMasks current = new OreMasks(Map.of(), Map.of(), allocate(16));
     public static OreMasks current() { return current; }
 
-    private static final Set<SpriteContents> leafAliases =
-        Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    public enum LeafSide { TOP, BOTTOM }
 
-    public static boolean isLeafDetail(String path) {
-        return path.endsWith("_leaves_bottom") || path.endsWith("_leaves_top")
-                || path.endsWith("_leaves_bottom_neutral") || path.endsWith("_leaves_top_neutral");
+    private static final Map<SpriteContents, LeafSide> leafAliases =
+        Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static LeafSide leafSide(String path) {
+        if (path.endsWith("_leaves_top") || path.endsWith("_leaves_top_neutral")) return LeafSide.TOP;
+        if (path.endsWith("_leaves_bottom") || path.endsWith("_leaves_bottom_neutral")) return LeafSide.BOTTOM;
+        return null;
     }
 
-    public static void markLeafAlias(SpriteContents contents) {
-        if (contents != null) leafAliases.add(contents);
+    public static void markLeafAlias(SpriteContents contents, LeafSide side) {
+        if (contents != null) leafAliases.put(contents, side);
     }
 
     private static final String ALIAS_PREFIX = "ore_mask_alias/";
@@ -36,10 +37,12 @@ public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Set<Te
 
     public static void rebuild(SpriteLoader.Preparations atlas) {
         Map<TextureAtlasSprite, TextureAtlasSprite> pairs = new HashMap<>();
-        Set<TextureAtlasSprite> leaves = new HashSet<>();
+        Map<TextureAtlasSprite, LeafSide> leaves = new HashMap<>();
         atlas.regions().forEach((id, mask) -> {
             String path = id.getPath();
-            if (isLeafDetail(path) || leafAliases.contains(mask.contents())) leaves.add(mask);
+            var side = leafAliases.get(mask.contents());
+            if (side == null) side = leafSide(path);
+            if (side != null) leaves.put(mask,side);
             Identifier baseId;
             if (id.getNamespace().equals("sofronpack") && path.startsWith(ALIAS_PREFIX)) {
                 String[] parts = path.substring(ALIAS_PREFIX.length()).split("/", 2);
@@ -53,7 +56,7 @@ public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Set<Te
             var base = atlas.regions().get(baseId);
             if (base != null) pairs.put(base, mask);
         });
-        current = new OreMasks(Map.copyOf(pairs), Set.copyOf(leaves), tileIndex(atlas, pairs));
+        current = new OreMasks(Map.copyOf(pairs), Map.copyOf(leaves), tileIndex(atlas, pairs));
         // Source-pack details and bundled near-only leaf textures use the
         // same sprite identification. The original cube remains rendered.
         System.out.println("[SofronPack] Near-leaf top/bottom sprites: " + leaves.size());

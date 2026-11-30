@@ -20,7 +20,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import java.util.LinkedHashSet;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import java.util.HashSet;
 import java.util.ArrayDeque;
 import java.util.Set;
@@ -48,11 +48,11 @@ public final class ExtendedWorldPrefetch {
         return thread;
     });
     private static TicketType generationTicket;
-    private static final LinkedHashSet<Long> recentlyLoaded = new LinkedHashSet<>();
+    private static final LongLinkedOpenHashSet recentlyLoaded = new LongLinkedOpenHashSet();
     // Dirty live chunks take priority over background regeneration. An unload can
     // commit the last edit while an older compression task is still in flight.
     private static final Set<Long> finalOnUnload = new HashSet<>();
-    private static final LinkedHashSet<Long> edited = new LinkedHashSet<>();
+    private static final LongLinkedOpenHashSet edited = new LongLinkedOpenHashSet();
     private static long epoch;
     private static int ticks, cursor, nearbyCursor, stageIndex;
     private static int pending, nearbyPending;
@@ -128,7 +128,7 @@ public final class ExtendedWorldPrefetch {
         if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.SERVER) return;
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             if (level == lastLevel && ExtendedWorldConfig.get().enabled) {
-                if (recentlyLoaded.size() >= 2048) recentlyLoaded.removeFirst();
+                if (recentlyLoaded.size() >= 2048) recentlyLoaded.removeFirstLong();
                 recentlyLoaded.add(pack(chunk.getPos().x(), chunk.getPos().z()));
             }
         });
@@ -370,12 +370,12 @@ public final class ExtendedWorldPrefetch {
         for (int i = 0; i < budget && nearbyPending < 4 && canCapture(); i++) {
             int x, z;
             if (!edited.isEmpty()) {
-                long changed = edited.removeFirst();
+                long changed = edited.removeFirstLong();
                 if (IN_FLIGHT.contains(changed)) { edited.add(changed); break; }
                 x = (int)(changed >> 32);
                 z = (int)changed;
             } else if (!recentlyLoaded.isEmpty()) {
-                long loaded = recentlyLoaded.removeFirst();
+                long loaded = recentlyLoaded.removeFirstLong();
                 x = (int)(loaded >> 32);
                 z = (int)loaded;
             } else {

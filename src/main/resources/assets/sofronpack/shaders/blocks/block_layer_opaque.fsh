@@ -252,7 +252,7 @@ void main() {
     // Crucially we DO NOT discard baked vertex tint/AO or construct a second
     // independently shaded surface: doing so exposed triangle seams.
     float movingMask=(1.0-smoothstep(0.22,0.70,spl_Sunlit))*(1.0-splFullbrightPreserve);
-    if (splAtlasCamera.w > 0.0 && movingMask > 0.0) {
+    if (splAtlasCamera.w > 0.0 && movingMask > 0.0 && spl_LightCoord.x < 15.5 / 16.0) {
         vec4 vox = spl_evalDynamicSurface(spl_SurfaceCameraPos, surfaceDx, surfaceDy);
         float targetCoord = max(spl_LightCoord.x, (vox.a * 15.0 + 0.5) / 16.0);
         if (targetCoord > spl_LightCoord.x) {

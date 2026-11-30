@@ -9,6 +9,22 @@ import net.minecraft.resources.Identifier;
 public final class ExtendedWorldOptions {
     private ExtendedWorldOptions() {}
 
+    public static BooleanOptionBuilder leafDetail(ConfigBuilder builder, boolean top) {
+        var option = builder.createBooleanOption(Identifier.parse(top ? "sofronpack:top_leaves" : "sofronpack:bottom_leaves"));
+        option.setName(Component.literal(top ? "Górne detale liści" : "Dolne detale liści"));
+        option.setTooltip(Component.literal(top ? "Wyświetla dodatkowe liście nad koroną drzewa."
+                : "Wyświetla dodatkowe liście zwisające spod korony drzewa."));
+        var config = ExtendedWorldConfig.get();
+        option.setBinding(value -> {
+            if (top) config.topLeaves = value;
+            else config.bottomLeaves = value;
+        }, () -> top ? config.topLeaves : config.bottomLeaves);
+        option.setDefaultValue(true);
+        option.setFlags(net.caffeinemc.mods.sodium.api.config.option.OptionFlag.REQUIRES_RENDERER_RELOAD);
+        option.setStorageHandler(config::save);
+        return option;
+    }
+
     public static BooleanOptionBuilder build(ConfigBuilder builder) {
         var option = builder.createBooleanOption(Identifier.parse("sofronpack:extended_world"));
         option.setName(Component.literal("Większy świat (tekstury bloków, 128 chunków)"));

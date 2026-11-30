@@ -18,13 +18,8 @@ layout(location = 7) flat in int readyMask;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
-    vec4 sampled = tileUv.z > 0.0
-            ? textureGrad(Sampler0, tileUv.xy + fract(texCoord0) * tileUv.zw,
-                    dFdx(texCoord0) * tileUv.zw, dFdy(texCoord0) * tileUv.zw)
-            : texture(Sampler0, texCoord0);
+    vec2 du = dFdx(texCoord0), dv = dFdy(texCoord0);
     if (FogRenderDistanceEnd >= 2047.5 && sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy)) discard;
-    sampled *= vertexColor;
-    if (sampled.a < 0.05) discard;
 
     // Dynamic per-pixel handoff: an old cached buffer must stop drawing the
     // instant the camera moves inside 7/8 of the normal render distance.
@@ -33,6 +28,12 @@ void main() {
     bool normalReady = (readyMask & (1 << (cell.y * 4 + cell.x))) != 0;
     if (normalReady && FogRenderDistanceEnd >= 2047.5 &&
             horizontalChunks < FogRenderDistanceStart / 16.0) discard;
+
+    vec4 sampled = tileUv.z > 0.0
+            ? textureGrad(Sampler0, tileUv.xy + fract(texCoord0) * tileUv.zw, du * tileUv.zw, dv * tileUv.zw)
+            : textureGrad(Sampler0, texCoord0, du, dv);
+    sampled *= vertexColor;
+    if (sampled.a < 0.05) discard;
 
     // Keep continuous backing geometry across the overlap. The ordinary
     // chunk wins the depth test wherever it actually covers the pixel.

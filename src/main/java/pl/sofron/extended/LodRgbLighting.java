@@ -14,14 +14,17 @@ import pl.sofron.light.runtime.StationaryOcclusion;
 /** Static RGB from saved voxel columns, including columns outside live render distance.
  * Baked into existing spare quad bits on the LOD worker; no extra GPU buffer/pass. */
 public final class LodRgbLighting {
-    public record Settings(boolean enabled,float radius,Map<String,BlockLightRules.Rule> rules){
-        public int halo(){
+    public record Settings(boolean enabled,float radius,Map<String,BlockLightRules.Rule> rules,
+                           int halo, String fingerprint) {
+        public Settings(boolean enabled,float radius,Map<String,BlockLightRules.Rule> rules) {
+            this(enabled,radius,rules,halo(enabled,radius,rules),enabled+":"+radius+":"+new TreeMap<>(rules));
+        }
+        private static int halo(boolean enabled,float radius,Map<String,BlockLightRules.Rule> rules){
             if(!enabled)return 1;
             float max=radius*.68f;
             for(var rule:rules.values())if(rule.rgbRadius()!=null)max=Math.max(max,rule.rgbRadius());
             return Math.max(1,(int)Math.ceil(max/16.0));
         }
-        public String fingerprint(){return enabled+":"+radius+":"+new TreeMap<>(rules);}
         BlockLightRules.Rule rule(String id){
             int p=id.indexOf('[');if(p>=0)id=id.substring(0,p);
             var r=rules.get(id);
