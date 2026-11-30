@@ -121,5 +121,5 @@ def references(obj):
         return set().union(*(references(v) for v in obj))
     return set()
 assert "sofronpack:terrain/mountain_ranges" not in references(relief), "Mountain mass may not be added as an altitude pulse"
-assert "sofronpack:terrain/upland_lift" in references(relief)
+assert "sofronpack:terrain/upland_lift" in references(j("outcrops_and_uplands")) and "sofronpack:terrain/outcrops_and_uplands" in references(relief)
 print(f"PASS: grounded mountains remain connected, uncapped peak samples Y{min(tops)}..{max(tops)}, world top Y{top}, sea Y63")

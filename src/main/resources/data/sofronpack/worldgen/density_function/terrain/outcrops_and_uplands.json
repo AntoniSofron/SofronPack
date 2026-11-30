@@ -1,0 +1,5 @@
+{
+  "type": "minecraft:add",
+  "left": "sofronpack:terrain/beta_outcrops",
+  "right": "sofronpack:terrain/upland_lift"
+}

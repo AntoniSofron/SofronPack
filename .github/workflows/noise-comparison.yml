@@ -1,0 +1,48 @@
+name: Compare terrain at the noise stage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/noise-comparison.yml', 'tools/noise/**']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Compare fresh chunks on two seeds
+        shell: bash
+        run: |
+          for version in before after; do
+            ref="$GITHUB_SHA"
+            if [[ "$version" == before ]]; then ref=b0f7af1f859031d02ac0079994ab46ebfd42eac1; fi
+            work="$RUNNER_TEMP/noise-$version"
+            git worktree add --detach "$work" "$ref"
+            install -D tools/noise/NoiseProbe.java "$work/src/main/java/pl/sofron/bench/NoiseProbe.java"
+            (
+              cd "$work"
+              manifest=src/main/resources/fabric.mod.json
+              jq '.entrypoints.main += ["pl.sofron.bench.NoiseProbe"]' "$manifest" > manifest.tmp
+              mv manifest.tmp "$manifest"
+              mkdir -p run
+              echo eula=true > run/eula.txt
+              for seed in 3880636525852909587 -7318; do
+                printf 'level-name=noise-%s\nlevel-seed=%s\nonline-mode=false\nmax-tick-time=-1\n' "$seed" "$seed" > run/server.properties
+                gradle --console=plain runServer > "$RUNNER_TEMP/noise.log" 2>&1 || { tail -100 "$RUNNER_TEMP/noise.log"; exit 1; }
+                grep 'NOISE_RESULT seed=' "$RUNNER_TEMP/noise.log" | sed 's/^.*NOISE_RESULT/NOISE_RESULT/' | tee -a "$RUNNER_TEMP/$version.txt"
+              done
+            )
+          done
+          test "$(wc -l < "$RUNNER_TEMP/after.txt")" -eq 6
+          diff <(cut -d' ' -f1-6 "$RUNNER_TEMP/before.txt") <(cut -d' ' -f1-6 "$RUNNER_TEMP/after.txt")
