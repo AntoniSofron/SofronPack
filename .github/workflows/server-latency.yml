@@ -1,0 +1,33 @@
+name: Compare dedicated server latency
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/server-latency.yml']
+permissions:
+  contents: read
+jobs:
+  loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Measure both revisions on the same loopback interface
+        run: |
+          for ref in cd5c1aff4198fb7be2cd0f58e0bf0c405b8e9838 "$GITHUB_SHA"; do
+            work="$RUNNER_TEMP/ping-$ref"
+            git worktree add --detach "$work" "$ref"
+            cp tools/server_latency.py "$work/tools/latency_probe.py"
+            sed -i '/^            wait_ready(process, lines, timeout=300)$/a\            subprocess.run(["python3", "tools/latency_probe.py"], check=True)\n            return' "$work/scripts/wild_rice_smoke.py"
+            grep -q 'tools/latency_probe.py' "$work/scripts/wild_rice_smoke.py"
+            (cd "$work" && python3 scripts/wild_rice_smoke.py)
+          done
