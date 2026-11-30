@@ -32,7 +32,7 @@ public final class NoiseProbe implements ModInitializer {
         for (int cz = startZ; cz < startZ + side; cz++) {
             for (int cx = startX; cx < startX + side; cx++) {
                 long start = System.nanoTime();
-                var chunk = level.getChunkSource().getChunk(cx, cz, ChunkStatus.NOISE, true);
+                var chunk = level.getChunkSource().getChunk(cx, cz, ChunkStatus.TERRAIN, true);
                 nanos += System.nanoTime() - start;
                 for (var section : chunk.getSections()) {
                     for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) {
