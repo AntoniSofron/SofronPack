@@ -96,7 +96,8 @@ assert s["aquifers"]["surface_level"] == "minecraft:overworld/chunk_surface_leve
 final = data[ROOT / "sofronpack/worldgen/density_function/terrain/final_density.json"]
 assert final["type"] == "minecraft:max"
 assert final["left"]["type"] == "minecraft:add"
-assert final["left"]["left"] == "minecraft:overworld/final_density"
+assert final["left"]["left"] == "sofronpack:terrain/base_density"
+assert data[ROOT / "sofronpack/worldgen/density_function/terrain/base_density.json"] == {"type": "minecraft:cache", "input": "minecraft:overworld/final_density"}
 assert final["left"]["right"] == "sofronpack:terrain/sculpted_relief"
 assert final["right"] == "sofronpack:terrain/mountain_ranges"
 land_gate = data[ROOT / "sofronpack/worldgen/density_function/terrain/land_gate.json"]

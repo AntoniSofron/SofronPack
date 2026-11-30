@@ -1,81 +1,25 @@
 {
-  "type": "minecraft:range_choice",
-  "input": "minecraft:y",
-  "min_inclusive": -1000000,
-  "max_exclusive": 224,
-  "when_in_range": {
+  "type": "minecraft:add",
+  "left": {
     "type": "minecraft:add",
     "left": {
-      "type": "minecraft:range_choice",
-      "input": "minecraft:y",
-      "min_inclusive": 41,
-      "max_exclusive": 215,
-      "when_in_range": {
+      "type": "minecraft:add",
+      "left": {
         "type": "minecraft:add",
         "left": {
           "type": "minecraft:add",
           "left": {
             "type": "minecraft:add",
-            "left": {
-              "type": "minecraft:add",
-              "left": {
-                "type": "minecraft:add",
-                "left": "sofronpack:terrain/outcrops_and_uplands",
-                "right": {
-                  "type": "minecraft:range_choice",
-                  "input": "minecraft:y",
-                  "min_inclusive": 53,
-                  "max_exclusive": 215,
-                  "when_in_range": "sofronpack:terrain/classic_valleys",
-                  "when_out_of_range": 0
-                }
-              },
-              "right": {
-                "type": "minecraft:range_choice",
-                "input": "minecraft:y",
-                "min_inclusive": 53,
-                "max_exclusive": 215,
-                "when_in_range": "sofronpack:terrain/micro_hills",
-                "when_out_of_range": 0
-              }
-            },
-            "right": {
-              "type": "minecraft:range_choice",
-              "input": "minecraft:y",
-              "min_inclusive": 63,
-              "max_exclusive": 170,
-              "when_in_range": "sofronpack:terrain/beta_overhangs",
-              "when_out_of_range": 0
-            }
+            "left": "sofronpack:terrain/outcrops_and_uplands",
+            "right": "sofronpack:terrain/classic_valleys"
           },
-          "right": {
-            "type": "minecraft:range_choice",
-            "input": "minecraft:y",
-            "min_inclusive": 61,
-            "max_exclusive": 198,
-            "when_in_range": "sofronpack:terrain/karst_spires",
-            "when_out_of_range": 0
-          }
+          "right": "sofronpack:terrain/micro_hills"
         },
-        "right": {
-          "type": "minecraft:range_choice",
-          "input": "minecraft:y",
-          "min_inclusive": 41,
-          "max_exclusive": 160,
-          "when_in_range": "sofronpack:terrain/alpha_coastal_islets",
-          "when_out_of_range": 0
-        }
+        "right": "sofronpack:terrain/beta_overhangs"
       },
-      "when_out_of_range": "sofronpack:terrain/outcrops_and_uplands"
+      "right": "sofronpack:terrain/karst_spires"
     },
-    "right": {
-      "type": "minecraft:range_choice",
-      "input": "minecraft:y",
-      "min_inclusive": -63,
-      "max_exclusive": 65,
-      "when_in_range": "sofronpack:terrain/ocean_trenches",
-      "when_out_of_range": 0
-    }
+    "right": "sofronpack:terrain/alpha_coastal_islets"
   },
-  "when_out_of_range": "sofronpack:terrain/beta_outcrops"
+  "right": "sofronpack:terrain/ocean_trenches"
 }

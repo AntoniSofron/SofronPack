@@ -33,7 +33,7 @@
         "right": {
           "type": "minecraft:spline",
           "spline": {
-            "coordinate": "minecraft:overworld/final_density",
+            "coordinate": "sofronpack:terrain/base_density",
             "points": [
               {
                 "location": -2,
