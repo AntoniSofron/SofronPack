@@ -23,6 +23,41 @@ def expect(command: str, success: bool = True) -> str:
         raise AssertionError(f"{command}: expected {success}, got {response!r}")
     return response
 
+def check_snowy_taiga_trees():
+    location = rcon("locate biome minecraft:snowy_taiga")
+    match = re.search(r"\[(-?\d+), [^,]+, (-?\d+)\]", location)
+    if not match:
+        raise AssertionError(location)
+    x, z = map(int, match.groups())
+    x, z = x // 16 * 16, z // 16 * 16
+    area = f"{x-64} {z-64} {x+79} {z+79}"
+    rcon("forceload add " + area)
+    try:
+        deadline = time.monotonic() + 90
+        while "Test passed" not in rcon(f"execute if loaded {x-64} 80 {z-64} if loaded {x+79} 80 {z+79}"):
+            if time.monotonic() > deadline:
+                raise AssertionError("Snowy taiga test chunks did not load")
+            time.sleep(1)
+        missing = {"minecraft:spruce_log", "sofronpack:pine_log", "sofronpack:fir_log"}
+        offsets = sorted(((i, j) for i in range(-4, 5) for j in range(-4, 5)), key=lambda ij: sum(v*v for v in ij))
+        for i, j in offsets:
+            bx, bz = x + i*16 + 8, z + j*16 + 8
+            # At canopy height the biome may differ from the biome at sea level.
+            surface = f"execute positioned {bx} 80 {bz} positioned over world_surface"
+            biome = "if biome ~ ~-2 ~ minecraft:snowy_taiga"
+            if "Test passed" not in rcon(f"{surface} {biome}"):
+                continue
+            for log in sorted(missing):
+                result = rcon(f"{surface} {biome} run fill ~-6 ~-16 ~-6 ~6 ~12 ~6 minecraft:air replace {log}")
+                if re.search(r"\b[1-9]\d* block", result, re.I):
+                    missing.remove(log)
+                    print(f"PASS: naturally generated {log} at snowy taiga sample {bx}, {bz}", flush=True)
+            if not missing:
+                return
+        raise AssertionError(f"Snowy taiga sample missing {sorted(missing)} at {x}, {z}")
+    finally:
+        rcon("forceload remove " + area)
+
 def check_apple_ground():
     # Isolate the test above the terrain, inside the already loaded chunk.
     rcon("fill 32 279 32 47 307 47 minecraft:air")
@@ -182,6 +217,7 @@ def main():
             rcon("place feature sofronpack:swamp_wild_rice 40 260 42")
             expect("block 40 260 42 sofronpack:wild_rice_crop[half=lower,age=7]")
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
+            check_snowy_taiga_trees()
             check_apple_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_plains_village()
