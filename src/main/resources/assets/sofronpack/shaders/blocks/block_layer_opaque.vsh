@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <sodium:globals.glsl>
+#include <sofronpack:snow_filter.glsl>
 #include <sodium:fog.glsl>
 #include <sodium:chunk_vertex.glsl>
 
@@ -160,6 +161,7 @@ float oreOpacity(ivec3 block) {
     return mix(nearby, 1.0, lightRange * oreLightOpacity(absoluteBlock));
 }
 
+layout(location = 12) out vec4 snowLightAndWeight;
 layout(location = 10) flat out float splOreOpacity;
 layout(location = 11) out vec2 splMaskUV;
 
@@ -228,6 +230,8 @@ void main() {
     bool tintPossible = splVoxelCamera.w > 0.0 && _vert_tex_light_coord.x > 0.03125;
     bool needSky = tintPossible || splAtlasCamera.w > 0.0 || splLightHeader.z != 0;
     vec3 sky = needSky ? texture(u_LightTex, vec2(0.03125, _vert_tex_light_coord.y)).rgb : vec3(1.0);
+    uint snow = (a_Position.x >> 30u) | (((a_Position.y >> 30u) & 1u) << 2u);
+    snowLightAndWeight = vec4(lightmap.rgb, sofronSnowWeight(snow));
     v_Color = _vert_color * lightmap;
     spl_Sunlit = sky.r;
     spl_LightCoord = _vert_tex_light_coord;
@@ -248,7 +252,8 @@ void main() {
         // Compensate the lower perceived brightness of saturated red sources.
         brightness *= 1.0 + 0.65 * max(0.0, hue.r - max(hue.g, hue.b));
         float blend = smoothstep(0.0, 0.25, splStationaryVertex.a) * daylight * blockLight;
-        v_Color.rgb = _vert_color.rgb * (ambient + mix(block, min(vec3(1.0) - ambient, hue * brightness), blend));
+        snowLightAndWeight.rgb = ambient + mix(block, min(vec3(1.0) - ambient, hue * brightness), blend);
+        v_Color.rgb = _vert_color.rgb * snowLightAndWeight.rgb;
     }
 #else
     spl_UnlitVertexColor = _vert_color.rgb;

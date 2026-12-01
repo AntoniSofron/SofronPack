@@ -15,13 +15,15 @@ import pl.sofron.light.runtime.LeafDetailRange;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import pl.sofron.light.emissive.OreMasks;
+import pl.sofron.terralab.trees.SnowLeafTint;
 
 @Mixin(value = BlockRenderer.class, remap = false)
 abstract class OreMeshMixin extends AbstractBlockRenderContext {
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;
     @Unique private boolean sofron$topLeaves, sofron$bottomLeaves;
     @Unique private OreMasks sofron$atlas;
-    @Unique private long sofron$lastOre;
+    @Unique private long sofron$lastOre, sofron$lastLeaf;
+    @Unique private int sofron$snowBits;
 
     @Inject(method = "prepare", at = @At("RETURN"))
     private void sofron$newMesh(CallbackInfo ci) {
@@ -33,6 +35,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         sofron$distant = false;
         sofron$omitted = false;
         sofron$lastOre = Long.MIN_VALUE;
+        sofron$lastLeaf = Long.MIN_VALUE;
     }
 
     @Inject(method = "processQuad", at = @At("HEAD"), cancellable = true)
@@ -62,6 +65,14 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         "Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/material/Material;bits()I"))
     private int sofron$oreFaceLight(Material material, MutableQuadViewImpl quad, float[] ao, Material original) {
         int bits = material.bits();
+        if (SnowLeafTint.eligible(state)) {
+            long key = pos.asLong();
+            if (sofron$lastLeaf != key) {
+                sofron$lastLeaf = key;
+                sofron$snowBits = Math.max(0, SnowLeafTint.steps(level, pos) - 4) << 8;
+            }
+            bits |= sofron$snowBits;
+        }
         var base = quad.sprite(SpriteFinderCache.forBlockAtlas());
         if (base == null) return bits;
         var atlas = sofron$atlas;

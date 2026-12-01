@@ -27,6 +27,7 @@ layout(std140) uniform SofronLights {
     vec4 splVoxelCamera;
 };
 layout(location = 9) in vec4 splStationaryVertex;
+layout(location = 12) in vec4 snowLightAndWeight;
 layout(location = 10) flat in float splOreOpacity;
 layout(location = 11) in vec2 splMaskUV;
 uniform isamplerBuffer SofronVoxels;
@@ -198,7 +199,13 @@ void main() {
     vec4 color = u_UseRGSS ? sampleRGSS(u_BlockTex, v_TexCoord, u_TexelSize) : sampleNearest(u_BlockTex, v_TexCoord, u_TexelSize);
     if (u_RenderFog.y >= 2047.5 && sofronHorizonUncovered(spl_SurfaceCameraPos.xz, gl_FragCoord.xy)) discard;
     vec3 surfaceAlbedo = color.rgb * spl_UnlitVertexColor;
-    color *= v_Color; // Apply per-vertex color modulator
+    color *= v_Color;
+#ifndef OIT_ALPHA_ONLY
+    if (snowLightAndWeight.a > 0.0) {
+        surfaceAlbedo = mix(surfaceAlbedo, vec3(1.0), snowLightAndWeight.a);
+        color.rgb = mix(color.rgb, snowLightAndWeight.rgb, snowLightAndWeight.a);
+    }
+#endif
 
 #ifdef ALPHA_CUTOUT
     if (color.a < ALPHA_CUTOUT) {

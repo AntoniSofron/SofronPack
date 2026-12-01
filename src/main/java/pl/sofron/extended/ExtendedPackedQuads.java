@@ -26,6 +26,15 @@ public final class ExtendedPackedQuads {
 
     private ExtendedPackedQuads() {}
 
+    // Repeating quads carry one color per instance. The other corners' alpha
+    // bytes in staging are free until pack() writes the spare third UV word.
+    static void snowFilter(ByteBuffer vertices, int steps, int shade) {
+        if (steps <= 4) return;
+        int start = vertices.position() - OLD_QUAD_BYTES;
+        vertices.put(start + OLD_VERTEX_BYTES + 23, (byte)(steps - 4));
+        vertices.put(start + 2 * OLD_VERTEX_BYTES + 23, (byte)shade);
+    }
+
     public static ByteBuffer pack(ByteBuffer source) {return pack(source,null);}
 
     public static ByteBuffer pack(ByteBuffer source,LodRgbLighting lighting) {
@@ -50,7 +59,10 @@ public final class ExtendedPackedQuads {
                 // including the special 15+15-bit packed-UV representation.
                 output.putInt(source.getInt(base + 12));
                 output.putInt(source.getInt(base + 16));
-                output.putLong(0L);
+                int snow = source.get(base + OLD_VERTEX_BYTES + 23) & 255;
+                int shade = source.get(base + 2 * OLD_VERTEX_BYTES + 23) & 255;
+                output.putInt(snow >= 1 && snow <= 4 && snow != alpha ? snow | (shade << 8) : 0);
+                output.putInt(0);
             } else {
                 for (int corner = 0; corner < 4; corner++) {
                     int p = base + corner * OLD_VERTEX_BYTES;

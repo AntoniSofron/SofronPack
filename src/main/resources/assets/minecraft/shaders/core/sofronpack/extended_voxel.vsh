@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 #include <minecraft:projection.glsl>
+#include <sofronpack:snow_filter.glsl>
 #include <minecraft:dynamictransforms.glsl>
 
 // 48 bytes PER QUAD at instance rate, rather than 96 bytes per quad
@@ -19,6 +20,8 @@ layout(location = 4) out float cylindricalBlocks;
 layout(location = 5) flat out vec4 tileUv;
 layout(location = 6) out vec2 tileXZ;
 layout(location = 7) flat out int readyMask;
+
+layout(location = 8) flat out vec4 snowLightAndWeight;
 
 uniform sampler2D Sampler2;
 
@@ -83,11 +86,15 @@ void main() {
     if(strength>0.0 && emission==0){
         level=int(round(15.0*sqrt(strength)));
     }
-    vec3 lit=Color.rgb*texelFetch(Sampler2,ivec2(level,15),0).rgb;
+    vec3 lightColor = texelFetch(Sampler2,ivec2(level,15),0).rgb;
+    vec3 lit = Color.rgb * lightColor;
+    uint snow = (PackedC.w & 1u) != 0u ? PackedC.x : 0u;
+    snowLightAndWeight = vec4(lightColor * (float(snow >> 8u) / 255.0), sofronSnowWeight(snow & 255u));
     if(strength>0.0 && emission==0){
         vec3 hue=vec3(float((light>>1u)&255u),float((light>>9u)&255u),float((light>>17u)&255u))/255.0;
         float daylight=1.0-smoothstep(0.38,0.85,texelFetch(Sampler2,ivec2(0,15),0).r);
         float redBoost=1.0+0.65*max(0.0,hue.r-max(hue.g,hue.b));
+        if (snow != 0u) snowLightAndWeight.rgb = mix(snowLightAndWeight.rgb, min(vec3(1.0), snowLightAndWeight.rgb*hue*redBoost), min(strength*daylight,0.92));
         lit=mix(lit,min(vec3(1.0),lit*hue*redBoost),min(strength*daylight,0.92));
     }
     vertexColor=vec4(lit,1.0);

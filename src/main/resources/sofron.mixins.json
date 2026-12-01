@@ -10,6 +10,7 @@
     "SodiumRenderPearlLayoutMixin",
     "OreAtlasMixin",
     "OreMeshMixin",
+    "SnowVertexMixin",
     "SingleOreSpriteMixin",
     "LightIndexMixin",
     "LevelSliceAccessor",

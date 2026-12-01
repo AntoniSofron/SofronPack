@@ -174,6 +174,7 @@ public final class ExtendedSurfaceMesh {
                                 .putFloat(u).putFloat(v).put((byte)(tint >> 16))
                                 .put((byte)(tint >> 8)).put((byte)tint).put((byte)(254 - 3 * uv.emission()));
                     }
+                    ExtendedPackedQuads.snowFilter(staging, own.topFrost[column], 255);
                 }
             };
             for (int z = oz; z < oz + 16; z += detail) {
@@ -236,9 +237,11 @@ public final class ExtendedSurfaceMesh {
         var uv = materials.face(name, DIRECTIONS[face]);
         if (uv == null) return;
         int tint = color(own.grass, own.foliage, own.water, name, uv.tint());
+        int frost = 0;
         if (SnowLeafGradient.eligible(name)) {
             int column = own.column(x, z, width);
-            tint = SnowLeafGradient.blend(tint, id == own.side[column] ? own.sideFrost[column] : own.topFrost[column]);
+            frost = id == own.side[column] ? own.sideFrost[column] : own.topFrost[column];
+            tint = SnowLeafGradient.blend(tint, frost);
         }
         float inset = surfaceInset(name);
         int start = staging.position();
@@ -249,6 +252,7 @@ public final class ExtendedSurfaceMesh {
             staging.putFloat(at + 12, u).putFloat(at + 16, v);
             staging.put(at + 23, (byte)(254 - face / 2 - 3 * uv.emission()));
         }
+        ExtendedPackedQuads.snowFilter(staging, frost, face == 0 ? 255 : face == 1 ? 140 : face < 4 ? 209 : 179);
     }
     static float surfaceInset(String name) {
         return water(name) ? 1f / 9f : 0f;

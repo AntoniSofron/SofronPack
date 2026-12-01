@@ -33,7 +33,7 @@ public final class ExtendedLodMeshFingerprint {
             throw new IllegalStateException(impossible);
         }
         // Bump this format salt whenever mesh algorithms change.
-        string(hash, "SofronPack-mesh-v1:volume6:surface6:packed48:snow8:gaps:rgb1");
+        string(hash, "SofronPack-mesh-v1:volume6:surface6:packed48:snow8:white4:gaps:rgb1");
         if(lighting!=null)string(hash,lighting.fingerprint());
         TreeSet<String> used = new TreeSet<>();
         for (var chunk : sources) {

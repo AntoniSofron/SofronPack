@@ -15,6 +15,7 @@ layout(location = 4) in float cylindricalBlocks;
 layout(location = 5) flat in vec4 tileUv;
 layout(location = 6) in vec2 tileXZ;
 layout(location = 7) flat in int readyMask;
+layout(location = 8) flat in vec4 snowLightAndWeight;
 layout(location = 0) out vec4 fragColor;
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
             ? textureGrad(Sampler0, tileUv.xy + fract(texCoord0) * tileUv.zw, du * tileUv.zw, dv * tileUv.zw)
             : textureGrad(Sampler0, texCoord0, du, dv);
     sampled *= vertexColor;
+    sampled.rgb = mix(sampled.rgb, snowLightAndWeight.rgb, snowLightAndWeight.a);
     if (sampled.a < 0.05) discard;
 
     // Keep continuous backing geometry across the overlap. The ordinary

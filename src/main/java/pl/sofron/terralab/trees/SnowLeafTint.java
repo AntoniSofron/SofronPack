@@ -31,16 +31,19 @@ public final class SnowLeafTint {
         return state.is(Blocks.SNOW) || state.is(Blocks.SNOW_BLOCK);
     }
     public static int color(int base, BlockAndTintGetter level, BlockPos pos) {
-        if (level == null || pos == null) return base;
+        return SnowLeafGradient.blend(base, steps(level, pos));
+    }
+    public static int steps(BlockAndTintGetter level, BlockPos pos) {
+        if (level == null || pos == null) return 0;
         boolean previousLeaf = true;
         BlockPos.MutableBlockPos cursor = CURSOR.get();
         for (int i = 1; i <= SnowLeafGradient.DEPTH; i++) {
             cursor.set(pos.getX(), pos.getY() + i, pos.getZ());
             BlockState above = level.getBlockState(cursor);
-            if (snow(above)) return previousLeaf ? SnowLeafGradient.blend(base, SnowLeafGradient.DEPTH + 1 - i) : base;
+            if (snow(above)) return previousLeaf ? SnowLeafGradient.DEPTH + 1 - i : 0;
             previousLeaf = leaf(above);
             if (!previousLeaf && !above.isAir()) break;
         }
-        return base;
+        return 0;
     }
 }

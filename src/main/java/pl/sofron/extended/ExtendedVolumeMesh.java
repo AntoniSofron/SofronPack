@@ -375,6 +375,7 @@ public final class ExtendedVolumeMesh {
                         .put((byte)((tint & 255) * shade / 255))
                         .put((byte)(254 - face / 2 - 3 * uv.emission()));
             }
+            ExtendedPackedQuads.snowFilter(staging, (int)(key >>> 16), shade);
         }
     }
 }

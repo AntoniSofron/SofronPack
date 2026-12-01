@@ -32,6 +32,20 @@ class ExtendedPackedQuadsTest {
         }
     }
 
+    @Test void snowFilterUsesOnlyTheTopFourLayersAndPreservesGeometry() {
+        for (int steps = 0; steps <= 8; steps++) {
+            var original = quad(-3, 254, true);
+            var unfiltered = ExtendedPackedQuads.pack(original);
+            original.position(original.limit());
+            ExtendedPackedQuads.snowFilter(original, steps, 209);
+            original.flip();
+            var filtered = ExtendedPackedQuads.pack(original);
+            assertEquals(steps > 4 ? (209 << 8) | (steps - 4) : 0, filtered.getInt(32));
+            filtered.putInt(32, 0);
+            assertEquals(unfiltered, filtered);
+        }
+    }
+
     @Test void modelAtlasUvsAreRetainedAtSubpixelResolution() {
         ByteBuffer packed = ExtendedPackedQuads.pack(quad(64, 130, false));
         assertEquals(0, packed.getShort(24) & 0xffff);
