@@ -37,56 +37,90 @@ public final class LodRgbLighting {
         this.data=data;this.ox=ox;this.oz=oz;this.width=width;
     }
     public static LodRgbLighting build(ExtendedVoxelStore.VoxelChunk[] chunks,
-            ExtendedVoxelMesher.MaterialResolver materials,Settings settings,int tx,int tz){
-        if(!settings.enabled())return null;
-        boolean any=false;
-        for(var c:chunks){
-            if(c==null)continue;
-            for(String id:c.palette())if(settings.rule(id)!=null){any=true;break;}
-            if(any)break;
-        }
-        if(!any)return null;
-        var index=new ChunkLightBuckets();
-        for(var c:chunks){
-            if(c==null)continue;
-            String[] palette=c.palette();
-            boolean[] solid=new boolean[palette.length];
-            float[] radius=new float[palette.length];
-            BlockLightRules.Rule[] rules=new BlockLightRules.Rule[palette.length];
-            for(int i=1;i<palette.length;i++){
-                var uv=materials.face(palette[i],Direction.UP);
-                if(uv==null)continue;
-                solid[i]=!uv.translucent()&&materials.model(palette[i])==null;
-                var r=settings.rule(palette[i]);
-                if(r!=null&&r.intensity()>0&&uv.emission()>0){
-                    int level=r.emission()==null?uv.emission():r.emission();
-                    if(level>0){radius[i]=BlockLightRules.tintRadius(r,settings.radius(),level);rules[i]=r;}
-                }
-            }
-            short[] cells=c.unpack();
-            long[][] mask=new long[(c.yCount()+15)/16][];
-            int x0=c.chunkX()*16,z0=c.chunkZ()*16;
-            var sources=new ArrayList<LightSource>();
-            for(int y=0;y<c.yCount();y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){
-                int id=cells[(y*16+z)*16+x]&65535;
-                if(solid[id]){
-                    if(mask[y>>4]==null)mask[y>>4]=new long[64];
-                    StationaryOcclusion.set(mask[y>>4],x,y,z);
-                }
-                if(radius[id]>0){
-                    var rule=rules[id];
-                    sources.add(new LightSource(x0+x+.5,c.minY()+y+.5,z0+z+.5,
-                            radius[id],rule.intensity(),rule.color()));
-                }
-            }
-            index.geometry().replace(c.chunkX(),c.chunkZ(),new StationaryOcclusion.Column(c.minY()>>4,mask));
-            if(!sources.isEmpty())index.replace(c.chunkX(),c.chunkZ(),sources);
-        }
-        if(index.sourceCount()==0)return null;
-        int cx=tx*4,cz=tz*4;
-        var atlas=new ChunkLightAtlas().build(index,cx,cz,4);
-        return new LodRgbLighting(atlas.bytes().asIntBuffer(),cx*16,cz*16,4);
+            ExtendedVoxelMesher.MaterialResolver materials, Settings settings, int tx, int tz) {
+        return new Builder().build(chunks, materials, settings, tx, tz);
     }
+
+    private record Column(ExtendedVoxelStore.VoxelChunk source, StationaryOcclusion.Column geometry,
+                          java.util.List<LightSource> lights) {}
+
+    /** One cache per world, material atlas and lighting configuration, owned by the mesh worker. */
+    public static final class Builder {
+        private final java.util.LinkedHashMap<Long, Column> columns = new java.util.LinkedHashMap<>(128, .75f, true);
+
+        public LodRgbLighting build(ExtendedVoxelStore.VoxelChunk[] chunks,
+                ExtendedVoxelMesher.MaterialResolver materials, Settings settings, int tx, int tz) {
+            if (!settings.enabled()) return null;
+            boolean any = false;
+            for (var c : chunks) {
+                if (c == null) continue;
+                for (String id : c.palette()) {
+                    var rule = settings.rule(id);
+                    if (rule == null || rule.intensity() <= 0) continue;
+                    var uv = materials.face(id, Direction.UP);
+                    if (uv != null && uv.emission() > 0) { any = true; break; }
+                }
+                if (any) break;
+            }
+            if (!any) return null;
+            var index = new ChunkLightBuckets();
+            for (var c : chunks) {
+                if (c == null) continue;
+                long key = ExtendedVoxelStore.pack(c.chunkX(), c.chunkZ());
+                var column = columns.get(key);
+                if (column == null || column.source() != c) {
+                    column = scan(c, materials, settings);
+                    // Do not retain enormous emitter lists for dense lava columns.
+                    if (column.lights().size() <= 512) {
+                        columns.put(key, column);
+                        if (columns.size() > 128) columns.pollFirstEntry();
+                    } else columns.remove(key);
+                }
+                index.geometry().replace(c.chunkX(), c.chunkZ(), column.geometry());
+                if (!column.lights().isEmpty()) index.replace(c.chunkX(), c.chunkZ(), column.lights());
+            }
+            if(index.sourceCount()==0)return null;
+            int cx=tx*4,cz=tz*4;
+            var atlas=new ChunkLightAtlas().build(index,cx,cz,4);
+            return new LodRgbLighting(atlas.bytes().asIntBuffer(),cx*16,cz*16,4);
+        }
+    }
+
+    private static Column scan(ExtendedVoxelStore.VoxelChunk c, ExtendedVoxelMesher.MaterialResolver materials,
+                               Settings settings) {
+        String[] palette=c.palette();
+        boolean[] solid=new boolean[palette.length];
+        float[] radius=new float[palette.length];
+        BlockLightRules.Rule[] rules=new BlockLightRules.Rule[palette.length];
+        for(int i=1;i<palette.length;i++){
+            var uv=materials.face(palette[i],Direction.UP);
+            if(uv==null)continue;
+            solid[i]=!uv.translucent()&&materials.model(palette[i])==null;
+            var r=settings.rule(palette[i]);
+            if(r!=null&&r.intensity()>0&&uv.emission()>0){
+                int level=r.emission()==null?uv.emission():r.emission();
+                if(level>0){radius[i]=BlockLightRules.tintRadius(r,settings.radius(),level);rules[i]=r;}
+            }
+        }
+        short[] cells=c.unpack();
+        long[][] mask=new long[(c.yCount()+15)/16][];
+        int x0=c.chunkX()*16,z0=c.chunkZ()*16;
+        var sources=new ArrayList<LightSource>();
+        for(int y=0;y<c.yCount();y++)for(int z=0;z<16;z++)for(int x=0;x<16;x++){
+            int id=cells[(y*16+z)*16+x]&65535;
+            if(solid[id]){
+                if(mask[y>>4]==null)mask[y>>4]=new long[64];
+                StationaryOcclusion.set(mask[y>>4],x,y,z);
+            }
+            if(radius[id]>0){
+                var rule=rules[id];
+                sources.add(new LightSource(x0+x+.5,c.minY()+y+.5,z0+z+.5,
+                        radius[id],rule.intensity(),rule.color()));
+            }
+        }
+        return new Column(c, new StationaryOcclusion.Column(c.minY() >> 4, mask), java.util.List.copyOf(sources));
+    }
+
     /** 24-bit hue plus seven-bit strength in bits 1..31. Bit 0 remains the UV flag. */
     public int packed(float x,float y,float z){
         int sx=Math.min(width-1,Math.max(0,(int)Math.floor(x/16))),

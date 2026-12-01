@@ -77,6 +77,7 @@ public final class ExtendedWorldLodRenderer {
         return thread;
     });
     private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh();
+    private static pl.sofron.extended.LodRgbLighting.Builder lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();
     private static ExtendedVolumeMesh volumes = new ExtendedVolumeMesh();
     private record Pending(long detail, CompletableFuture<ExtendedLodMeshCache.Packed> result) {}
     // Only one replacement region is staged at a time. Its old tile stays drawable.
@@ -645,6 +646,7 @@ public final class ExtendedWorldLodRenderer {
         var materials = ATLAS.snapshot(lightingChunks);
         var surface = surfaces;
         var volume = volumes;
+        var lights = lightBuilder;
         boolean firstSurface = preview && real > 0 && real < TILE * TILE;
         if (firstSurface) detail = previewDetailAt(tx, tz, cx, cz);
         // The first terrain preview is intentionally 4x4 near the camera,
@@ -693,7 +695,7 @@ public final class ExtendedWorldLodRenderer {
             // Save *the display geometry* as well as its 1x1 source snapshot:
             // all four LOD bands (including mixed-resolution boundaries) can
             // be replayed directly at the next launch without re-meshing.
-            var lighting=pl.sofron.extended.LodRgbLighting.build(lightingChunks,materials,settings,tx,tz);
+            var lighting=lights.build(lightingChunks,materials,settings,tx,tz);
             ByteBuffer packed = ExtendedPackedQuads.pack(result.vertices(),lighting);
             var ready = new ExtendedLodMeshCache.Packed(packed, result.quads());
             // Render the finished tile immediately; compress and write its
@@ -857,6 +859,7 @@ public final class ExtendedWorldLodRenderer {
         readyColumns.clear();
         surfaces = new ExtendedSurfaceMesh();
         volumes = new ExtendedVolumeMesh();
+        lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();
         for (GpuTile tile : MESHES.values()) tile.close();
         MESHES.clear();
         if (geometryArena != null) geometryArena.close();

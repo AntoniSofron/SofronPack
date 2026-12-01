@@ -190,7 +190,7 @@ with zipfile.ZipFile(jar) as z:
     # Packed instances are now built and persisted on the LOD worker,
     # not repacked on the GPU upload thread.
     assert "ExtendedPackedQuads.pack(result.vertices(),lighting)" in renderer
-    assert "LodRgbLighting.build(lightingChunks,materials,settings,tx,tz)" in renderer
+    assert "lights.build(lightingChunks,materials,settings,tx,tz)" in renderer
     assert "pl/sofron/extended/LodRgbLighting.class" in files
     assert "pl/sofron/light/runtime/StationaryReach.class" in files
     assert "pl/sofron/light/runtime/StationaryOcclusion.class" in files

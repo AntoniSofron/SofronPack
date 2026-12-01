@@ -1,4 +1,4 @@
-name: Compare LOD rendering on the same runner
+name: Compare LOD frame times on the same runner
 on:
   workflow_dispatch:
     inputs:

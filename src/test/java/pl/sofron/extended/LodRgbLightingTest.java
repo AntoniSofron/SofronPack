@@ -18,7 +18,7 @@ class LodRgbLightingTest{
         cells[(8*16+8)*16+8]=1;
         var chunk=ExtendedVoxelStore.encode(0,0,0,16,new String[]{"minecraft:air","minecraft:torch"},cells);
         ExtendedVoxelMesher.MaterialResolver materials=(id,dir)->new ExtendedVoxelMesher.MaterialUV(0,0,1,1,-1,true,14);
-        var light=LodRgbLighting.build(new ExtendedVoxelStore.VoxelChunk[]{chunk},materials,
+        var light=new LodRgbLighting.Builder().build(new ExtendedVoxelStore.VoxelChunk[]{chunk},materials,
                 new LodRgbLighting.Settings(true,10,Map.of("minecraft:torch",rule)),0,0);
         assertNotNull(light);
         int rgb=light.packed(8,8,8);
