@@ -215,7 +215,9 @@ with zipfile.ZipFile(jar) as z:
     vertex_shader = z.read("assets/minecraft/shaders/core/sofronpack/extended_voxel.vsh")
     assert b"in uvec4 PackedA" in vertex_shader
     assert b"gl_VertexIndex" in vertex_shader
-    assert b"coordinate(corner * 3" in vertex_shader
+    assert b"quadPosition(corner)" in vertex_shader
+    for mapping in (b"PackedA.xxy", b"PackedA.yzz", b"PackedA.ww, PackedB.x", b"PackedB.xyy"):
+        assert mapping in vertex_shader
     assert b"light >> 25u" in vertex_shader
     # Full captured volumes must use all four distance-dependent
     # 1/2/4/8-block rings rather than forcing distant 1x1 geometry.

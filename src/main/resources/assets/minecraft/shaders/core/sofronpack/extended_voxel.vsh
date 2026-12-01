@@ -24,15 +24,13 @@ uniform sampler2D Sampler2;
 
 // The lower 24 bytes store 12 signed fixed-point 16-bit numbers:
 // 4 vertices * (x, y, z), at 1/32-block precision.
-uint positionWord(int index) {
-    return index < 4 ? PackedA[index] : PackedB[index - 4];
-}
-
-float coordinate(int index) {
-    uint word = positionWord(index >> 1);
-    uint bits = ((index & 1) == 0) ? (word & 65535u) : (word >> 16u);
-    // Sign extend 16-bit coordinate (world Y can be negative).
-    return float(int(bits << 16u) >> 16) * (1.0 / 32.0);
+vec3 quadPosition(int corner) {
+    uvec3 words;
+    if (corner == 0) words = PackedA.xxy >> uvec3(0, 16, 0);
+    else if (corner == 1) words = PackedA.yzz >> uvec3(16, 0, 16);
+    else if (corner == 2) words = uvec3(PackedA.ww, PackedB.x) >> uvec3(0, 16, 0);
+    else words = PackedB.xyy >> uvec3(16, 0, 16);
+    return vec3(ivec3(words << 16u) >> 16) * (1.0 / 32.0);
 }
 
 uint uvWord(int corner) {
@@ -47,10 +45,7 @@ vec2 unpackRange(float value) {
 
 void main() {
     int corner = gl_VertexIndex & 3;
-    vec3 Position = vec3(
-            coordinate(corner * 3),
-            coordinate(corner * 3 + 1),
-            coordinate(corner * 3 + 2));
+    vec3 Position = quadPosition(corner);
     uint rgba = PackedC.z;
     vec4 Color = vec4(
             float(rgba & 255u),

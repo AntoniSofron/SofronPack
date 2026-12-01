@@ -149,7 +149,8 @@ public final class ExtendedWorldLodRenderer {
     private static boolean loggedFirstDiskRestore;
     private static boolean loggedFirstDiskSave;
 
-    private record GpuTile(ExtendedGpuGeometryArena.Region region, GpuBufferSlice vertices, int quads, long detail)
+    private record GpuTile(ExtendedGpuGeometryArena.Region region, GpuBufferSlice vertices, int quads, long detail,
+                           ExtendedLodMeshCache.VerticalBounds bounds)
             implements AutoCloseable {
         @Override public void close() { if (region != null) region.close(); }
     }
@@ -405,21 +406,21 @@ public final class ExtendedWorldLodRenderer {
             var mc = Minecraft.getInstance();
             int cameraCX = ((int)Math.floor(camera.x)) >> 4, cameraCZ = ((int)Math.floor(camera.z)) >> 4;
             int distance = Math.max(2, mc.options.getEffectiveRenderDistance());
-            float low = (float)(mc.level.getMinY() - camera.y);
-            float high = low + mc.level.getHeight();
             frustum.set(farProjection.mul(matrices.modelView(), clipFromWorld), false);
             for (var it = MESHES.long2ObjectEntrySet().fastIterator(); it.hasNext();) {
                 var entry = it.next();
                 long key = entry.getLongKey();
                 int tx = (int)(key >> 32), tz = (int)(long)key;
                 float x = (float)((long)tx * TILE * 16 - camera.x), z = (float)((long)tz * TILE * 16 - camera.z);
+                GpuTile tile = entry.getValue();
+                float low = (float)(tile.bounds.low() - camera.y) - 0.03125f;
+                float high = (float)(tile.bounds.high() - camera.y) + 0.03125f;
                 if (!frustum.testAab(x, low, z, x + TILE * 16, high, z + TILE * 16)) continue;
                 float nearestX = Math.max(0f, Math.max(x, -x - TILE * 16));
                 float nearestZ = Math.max(0f, Math.max(z, -z - TILE * 16));
                 if (nearestX * nearestX + nearestZ * nearestZ >= (FAR * 16) * (FAR * 16)) continue;
                 int readyMask = readyColumns.get(key);
                 if (readyMask == 0xffff && insideHandoff(tx, tz, cameraCX, cameraCZ, distance)) continue;
-                GpuTile tile = entry.getValue();
                 if (tile.quads == 0) continue;
                 Matrix4f relative = new Matrix4f(matrices.modelView()).translate(
                         x, (float)-camera.y, z);
@@ -787,7 +788,7 @@ public final class ExtendedWorldLodRenderer {
             // Keep the original buffer view stable until deferred cache I/O
             // finishes, even if the GPU backend consumes the upload view.
             if (completed == null) region.upload(0, packed.duplicate());
-            MESHES.put(key, new GpuTile(region, region.slice(packed.remaining()), mesh.quads(), job.detail));
+            MESHES.put(key, new GpuTile(region, region.slice(packed.remaining()), mesh.quads(), job.detail, mesh.bounds()));
             if (mesh.fromDisk()) {
                 // Restore the previously visible terrain first; then, if a
                 // transient terrain preview has changed, reconcile it without

@@ -146,14 +146,29 @@ public final class ExtendedLodMeshCache {
         return found != null && found.complete ? found.generation : Long.MIN_VALUE;
     }
 
-    public record Packed(ByteBuffer vertices, int quads, boolean fromDisk) {
+    public record VerticalBounds(float low, float high) {
+        static VerticalBounds measure(ByteBuffer vertices, int quads) {
+            if (quads < 0 || vertices.remaining() != (long) quads * ExtendedPackedQuads.QUAD_BYTES)
+                throw new IllegalArgumentException("Invalid packed LOD geometry");
+            int low = Short.MAX_VALUE, high = Short.MIN_VALUE;
+            for (int p = vertices.position(); p < vertices.limit(); p += ExtendedPackedQuads.QUAD_BYTES) {
+                for (int i = 2; i < 24; i += 6) {
+                    int y = vertices.getShort(p + i);
+                    low = Math.min(low, y);
+                    high = Math.max(high, y);
+                }
+            }
+            return quads == 0 ? new VerticalBounds(0, 0) : new VerticalBounds(low / 32f, high / 32f);
+        }
+    }
+
+    public record Packed(ByteBuffer vertices, int quads, boolean fromDisk, VerticalBounds bounds) {
         public Packed(ByteBuffer vertices, int quads) {
             this(vertices, quads, false);
         }
 
-        public Packed {
-            if (quads < 0 || vertices.remaining() != (long) quads * ExtendedPackedQuads.QUAD_BYTES)
-                throw new IllegalArgumentException("Invalid packed LOD geometry");
+        public Packed(ByteBuffer vertices, int quads, boolean fromDisk) {
+            this(vertices, quads, fromDisk, VerticalBounds.measure(vertices, quads));
         }
     }
 

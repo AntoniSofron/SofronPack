@@ -224,12 +224,15 @@ void main() {
 #ifndef OIT_ALPHA_ONLY
     spl_UnlitVertexColor = _vert_color.rgb;
     vec4 lightmap = texture(u_LightTex, _vert_tex_light_coord);
-    vec3 sky = texture(u_LightTex, vec2(0.03125, _vert_tex_light_coord.y)).rgb;
+    // With no moving lights or diagnostics, zero block light cannot contribute a tint.
+    bool tintPossible = splVoxelCamera.w > 0.0 && _vert_tex_light_coord.x > 0.03125;
+    bool needSky = tintPossible || splAtlasCamera.w > 0.0 || splLightHeader.z != 0;
+    vec3 sky = needSky ? texture(u_LightTex, vec2(0.03125, _vert_tex_light_coord.y)).rgb : vec3(1.0);
     v_Color = _vert_color * lightmap;
     spl_Sunlit = sky.r;
     spl_LightCoord = _vert_tex_light_coord;
     // Fully sunlit vertices have zero stationary tint. Diagnostics still sample them.
-    splStationaryVertex = splVoxelCamera.w > 0.0 && (spl_Sunlit < 0.85 || splLightHeader.z != 0)
+    splStationaryVertex = splVoxelCamera.w > 0.0 && ((tintPossible && spl_Sunlit < 0.85) || splLightHeader.z != 0)
         ? spl_evalChunkLights(position) : vec4(0.0);
     // Bake the stationary tint into the existing vertex color before rasterization.
     if (splStationaryVertex.a > 0.0001 && splLightHeader.z == 0) {

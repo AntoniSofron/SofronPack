@@ -4,7 +4,7 @@ on:
     inputs:
       baseline:
         description: Baseline revision
-        default: f3786661b3bf02034ab21a73f7acd646160bbe89
+        default: 8bcfa862e1f0504854ddebf94db58c79082149c6
         required: true
   push:
     branches: [main]
@@ -28,7 +28,7 @@ jobs:
           gradle-version: '9.5.0'
       - name: Compare the same camera path with both leaf details enabled
         env:
-          BASELINE: ${{ inputs.baseline || 'f3786661b3bf02034ab21a73f7acd646160bbe89' }}
+          BASELINE: ${{ inputs.baseline || '8bcfa862e1f0504854ddebf94db58c79082149c6' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1

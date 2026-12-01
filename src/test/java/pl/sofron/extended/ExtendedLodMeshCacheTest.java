@@ -20,6 +20,17 @@ class ExtendedLodMeshCacheTest {
         return new ExtendedLodMeshCache.Packed(vertices, quads);
     }
 
+    @Test void cullingBoundsIncludeEveryCornerAndRespectBufferPosition() {
+        var data = ByteBuffer.allocate(4 + 2 * ExtendedPackedQuads.QUAD_BYTES).order(ByteOrder.nativeOrder());
+        data.position(4);
+        data.putShort(4 + 14, (short)-3201);
+        data.putShort(4 + ExtendedPackedQuads.QUAD_BYTES + 20, (short)15001);
+        var bounds = new ExtendedLodMeshCache.Packed(data, 2).bounds();
+        assertEquals(-3201 / 32f, bounds.low());
+        assertEquals(15001 / 32f, bounds.high());
+        assertEquals(4, data.position());
+    }
+
     @Test void bytePlaneShuffleIsLosslessIncludingPartialBatches() {
         for (int quads : new int[]{1, 17, 1024}) {
             byte[] bytes = new byte[quads * ExtendedPackedQuads.QUAD_BYTES];
