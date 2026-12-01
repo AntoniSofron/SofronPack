@@ -53,7 +53,7 @@ public record SpruceVariants(Holder<Feature> original) implements Feature {
         boolean pine = biome.is(Biomes.OLD_GROWTH_PINE_TAIGA) || original.is(VANILLA_PINE);
         if (level instanceof net.minecraft.server.level.ServerLevel)
             return original.value().place(level, generator, random, origin);
-        if (biome.is(Biomes.TAIGA) && random.nextInt(5) == 0) {
+        if ((biome.is(Biomes.TAIGA) || biome.is(Biomes.SNOWY_TAIGA)) && random.nextInt(5) == 0) {
             return level.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(NEW_FIR).value()
                     .place(level, generator, random, origin);
         }

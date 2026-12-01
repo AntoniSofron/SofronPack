@@ -22,6 +22,7 @@ public final class TerraLabMod implements ModInitializer {
         pl.sofron.atmosphere.SofronCloudAirflow.warmUp();
         pl.sofron.extended.ExtendedWorldPrefetch.register();
         pl.sofron.terralab.soil.SoilBlocks.register();
+        pl.sofron.terralab.soil.GentleSlopeFeature.register();
         pl.sofron.terralab.rice.RiceContent.register();
         pl.sofron.terralab.food.FoodContent.register();
         pl.sofron.terralab.mill.MillContent.register();

@@ -1,4 +1,10 @@
 {
+  "block.sofronpack.snow_stairs": "Snow Stairs",
+  "block.sofronpack.snow_slab": "Snow Slab",
+  "block.sofronpack.red_sand_stairs": "Red Sand Stairs",
+  "block.sofronpack.red_sand_slab": "Red Sand Slab",
+  "block.sofronpack.sand_stairs": "Sand Stairs",
+  "block.sofronpack.sand_slab": "Sand Slab",
   "biome.sofronpack.shrubland": "Shrubland",
   "biome.sofronpack.rainforest": "Rainforest",
   "block.sofronpack.grass_block_slab": "Grass Slab",

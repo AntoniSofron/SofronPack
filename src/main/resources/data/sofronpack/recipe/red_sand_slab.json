@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "soil_slab",
+  "key": {
+    "#": "minecraft:red_sand"
+  },
+  "pattern": [
+    "###"
+  ],
+  "result": {
+    "count": 6,
+    "id": "sofronpack:red_sand_slab"
+  }
+}
