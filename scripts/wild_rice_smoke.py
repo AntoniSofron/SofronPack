@@ -58,6 +58,43 @@ def check_snowy_taiga_trees():
     finally:
         rcon("forceload remove " + area)
 
+def check_terrace_bands():
+    # Build exactly two blocks of level ground on each side, across a chunk boundary.
+    # Try another site if the existing surface-structure protection covers these chunks.
+    for x in (160, 288, 416, 544):
+        z = 160
+        area = f"{x-16} {z-16} {x+47} {z+31}"
+        rcon("forceload add " + area)
+        try:
+            deadline = time.monotonic() + 60
+            while "Test passed" not in rcon(f"execute if loaded {x-16} 260 {z-16} if loaded {x+47} 260 {z+31}"):
+                if time.monotonic() > deadline:
+                    raise AssertionError("Terrace test chunks did not load")
+                time.sleep(1)
+            rcon(f"fill {x+8} 258 {z} {x+24} 266 {z+14} minecraft:air")
+            rcon(f"fill {x+10} 260 {z+2} {x+21} 260 {z+3} minecraft:sandstone")
+            rcon(f"fill {x+10} 261 {z+2} {x+21} 261 {z+3} minecraft:sand")
+            rcon(f"fill {x+10} 261 {z+4} {x+21} 261 {z+5} minecraft:sandstone")
+            rcon(f"fill {x+10} 262 {z+4} {x+21} 262 {z+5} minecraft:sand")
+            # A one-column copy must not grow a solitary slab.
+            for row, y in ((9, 261), (10, 261), (11, 262), (12, 262)):
+                rcon(f"setblock {x+12} {y-1} {z+row} minecraft:sandstone")
+                rcon(f"setblock {x+12} {y} {z+row} minecraft:sand")
+            for offset in (16, 0):
+                rcon(f"place feature sofronpack:gentle_slopes {x+offset} 262 {z}")
+            if any("Test passed" not in rcon(f"execute if block {x+n} 262 {z+3} sofronpack:sand_slab[type=bottom]")
+                   for n in (10, 21)):
+                continue
+            for n in range(10, 22):
+                expect(f"block {x+n} 262 {z+3} sofronpack:sand_slab[type=bottom]")
+                expect(f"block {x+n} 262 {z+2} minecraft:air")
+            expect(f"block {x+12} 262 {z+10} minecraft:air")
+            print("PASS: 12 consecutive terrace slabs across two chunks, bare lower tier, no isolated slab", flush=True)
+            return
+        finally:
+            rcon("forceload remove " + area)
+    raise AssertionError("No complete two-chunk terrace at any test site")
+
 def check_apple_ground():
     # Isolate the test above the terrain, inside the already loaded chunk.
     rcon("fill 32 279 32 47 307 47 minecraft:air")
@@ -217,6 +254,7 @@ def main():
             rcon("place feature sofronpack:swamp_wild_rice 40 260 42")
             expect("block 40 260 42 sofronpack:wild_rice_crop[half=lower,age=7]")
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
+            check_terrace_bands()
             check_snowy_taiga_trees()
             check_apple_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
