@@ -23,7 +23,11 @@ with zipfile.ZipFile(jar) as z:
     assert mod["version"] == version
     assert len(mod["entrypoints"]["main"]) == 2
     assert len(mod["entrypoints"]["client"]) == 2
-    assert len(mod["mixins"]) == 6
+    assert len(mod["mixins"]) == 7
+    assert "sofron-trees.mixins.json" in mod["mixins"]
+    tree_mixins = json.loads(z.read("sofron-trees.mixins.json"))
+    assert "SaplingGrowerMixin" in tree_mixins["mixins"]
+    assert "pl/sofron/terralab/trees/mixin/SaplingGrowerMixin.class" in files
     assert "sofron-optimization.mixins.json" in mod["mixins"]
     for integrated in (
         "pl/sofron/optimization/memory/SofronVoxelPalettePool.class",
