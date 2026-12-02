@@ -95,6 +95,26 @@ def check_terrace_bands():
             rcon("forceload remove " + area)
     raise AssertionError("No complete two-chunk terrace at any test site")
 
+def check_mill():
+    pos = "34 260 34"
+    rcon(f"setblock {pos} sofronpack:mill[input=3,output=2]")
+    expect(f"data block {pos} Items[{{Slot:0b,id:'minecraft:wheat',count:3}}]")
+    expect(f"data block {pos} Items[{{Slot:1b,id:'sofronpack:flour',count:2}}]")
+    rcon(f"item replace block {pos} container.0 with minecraft:wheat 64")
+    rcon("setblock 34 261 34 sofronpack:mill_shaft")
+    rcon("setblock 34 262 34 sofronpack:mill_sails[facing=east]")
+    deadline = time.monotonic() + 15
+    while "Test passed" not in rcon(f"execute if data block {pos} Items[{{Slot:1b,id:'sofronpack:flour',count:3}}]"):
+        if time.monotonic() > deadline:
+            raise AssertionError("Powered mill did not grind its first wheat")
+        time.sleep(0.1)
+    rcon("setblock 34 261 34 minecraft:air")
+    expect(f"data block {pos} Items[{{Slot:0b,id:'minecraft:wheat',count:63}}]")
+    rcon("clone 34 260 34 34 260 34 35 260 34")
+    expect("data block 35 260 34 Items[{Slot:0b,id:'minecraft:wheat',count:63}]")
+    expect("data block 35 260 34 Items[{Slot:1b,id:'sofronpack:flour',count:3}]")
+    print("PASS: mill imported old stock, ground one of 64 wheat and copied saved stock", flush=True)
+
 def check_planted_oak():
     # Exercise normal bonemeal growth, including the grower and its template selection.
     rcon("forceload add 32 32 63 63")
@@ -282,6 +302,7 @@ def main():
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
             check_terrace_bands()
             check_snowy_taiga_trees()
+            check_mill()
             check_planted_oak()
             check_orchard_tree_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):

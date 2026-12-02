@@ -57,20 +57,20 @@ public final class MillRenderer implements BlockEntityRenderer<MillRotor, MillRe
         pose.pushPose();
         pose.translate(.5,.5,.5);
         if (s.front == null) {
-            pose.mulPose(Axis.YP.rotationDegrees(s.angle));
+            pose.rotateDegrees(Axis.YP, s.angle);
             draw(out,pose,s,shaft,WOOD);
         } else {
-            pose.mulPose(Axis.YP.rotationDegrees(switch(s.front) {
+            pose.rotateDegrees(Axis.YP, switch(s.front) {
                 case EAST -> -90; case WEST -> 90; case SOUTH -> 180; default -> 0;
-            }));
-            pose.mulPose(Axis.ZP.rotationDegrees(s.angle));
+            });
+            pose.rotateDegrees(Axis.ZP, s.angle);
             draw(out,pose,s,axle,WOOD);
             pose.translate(0,0,-1.75);
             draw(out,pose,s,hub,WOOD);
             for (int i=0;i<4;i++) {
                 draw(out,pose,s,spar,WOOD);
                 draw(out,pose,s,sail,CLOTH);
-                pose.mulPose(Axis.ZP.rotationDegrees(90));
+                pose.rotateDegrees(Axis.ZP, 90);
             }
         }
         pose.popPose();
