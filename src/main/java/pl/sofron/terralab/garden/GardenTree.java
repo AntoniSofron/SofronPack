@@ -16,7 +16,7 @@ public record GardenTree(boolean palm) implements Feature {
     public boolean place(WorldGenLevel level,ChunkGenerator generator,RandomSource random,BlockPos pos){
         String species=palm?"palm":"cypress";
         var soil=level.getBlockState(pos.below());
-        if(!soil.is(net.minecraft.tags.BlockTags.DIRT) && !(palm && soil.is(net.minecraft.world.level.block.Blocks.SAND))) return false;
+        if(!soil.is(net.minecraft.tags.BlockTags.SUPPORTS_VEGETATION) && !(palm && soil.is(net.minecraft.world.level.block.Blocks.SAND))) return false;
         int height=7+random.nextInt(5), bend=palm?(random.nextBoolean()?1:-1):0;
         var logs=new LinkedHashSet<BlockPos>();var leaves=new LinkedHashSet<BlockPos>();
         for(int y=0;y<height;y++) {
