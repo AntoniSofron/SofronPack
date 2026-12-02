@@ -1,6 +1,6 @@
 {
   "type": "sofronpack:sapling_template",
-  "original": "sofronpack:chestnut_tree",
+  "original": "sofronpack:tree_shape/chestnut_tree",
   "model": "chestnut",
   "giant": false
 }

@@ -584,6 +584,11 @@ with zipfile.ZipFile(jar) as z:
             if tree == "apple_tree":
                 assert feature["type"] == "sofronpack:oak_variants" and feature["apple"]
                 feature = feature["original"]
+        else:
+            placed = feature["default"]
+            assert placed["placement"][0]["predicate"] == {"type": "minecraft:would_survive", "state": "sofronpack:chestnut_sapling"}
+            assert placed["feature"] == f"sofronpack:tree_shape/{tree}"
+            feature = json.loads(z.read(f"data/sofronpack/worldgen/feature/tree_shape/{tree}.json"))
         assert feature["decorators"][0]["type"] == "minecraft:place_on_ground"
         assert len(feature["decorators"][0]["block_state_provider"]["entries"]) == 16
 

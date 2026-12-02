@@ -77,7 +77,7 @@ public final class TreeWoodContent {
         WeightedList<ResourceKey<Feature>> mega = pine ? WeightedList.of(feature("mega_"+n+"_tree"))
                 : WeightedList.<ResourceKey<Feature>>builder().build();
         TreeGrower grower = new TreeGrower("sofronpack:"+n, normal, mega,
-                WeightedList.<ResourceKey<Feature>>builder().build(), feature(n+"_tree"));
+                WeightedList.<ResourceKey<Feature>>builder().build(), feature(n.equals("chestnut") ? "tree_shape/chestnut_tree" : n+"_tree"));
         Block sapling = part(n+"_sapling", pine?Blocks.SPRUCE_SAPLING:Blocks.OAK_SAPLING,
                 p -> new SaplingBlock(grower,p), NATURAL, 60, 100);
         block("potted_"+n+"_sapling", Blocks.POTTED_OAK_SAPLING, p -> new FlowerPotBlock(sapling,p));

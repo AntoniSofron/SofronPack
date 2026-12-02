@@ -116,10 +116,10 @@ def check_planted_oak():
             return
     raise AssertionError("No authored oak grew from a planted sapling")
 
-def check_apple_ground():
+def check_orchard_tree_ground():
     # Isolate the test above the terrain, inside the already loaded chunk.
     rcon("fill 32 279 32 47 307 47 minecraft:air")
-    for feature in ("apple_tree", "fancy_apple_tree"):
+    for feature in ("apple_tree", "fancy_apple_tree", "chestnut_tree", "fancy_chestnut_tree", "chestnut_tree_selector"):
         for support in ("oak_leaves[persistent=true]", "oak_log"):
             rcon(f"setblock 40 279 40 minecraft:{support}")
             rcon(f"place feature sofronpack:{feature} 40 280 40")
@@ -127,9 +127,9 @@ def check_apple_ground():
             expect(f"block 40 279 40 minecraft:{support}")
         rcon("fill 32 279 32 47 279 47 minecraft:dirt")
         rcon(f"place feature sofronpack:{feature} 40 280 40")
-        expect("block 40 280 40 #minecraft:logs")
+        expect("block 40 280 40 sofronpack:chestnut_log" if "chestnut" in feature else "block 40 280 40 #minecraft:logs")
         rcon("fill 32 279 32 47 307 47 minecraft:air")
-    print("PASS: both apple generators require soil and reject crowns and logs", flush=True)
+    print("PASS: apple and chestnut generators require soil and reject crowns and logs", flush=True)
 
 def check_house_exteriors():
     # Coordinates of the top of each opening in the original house templates.
@@ -283,7 +283,7 @@ def main():
             check_terrace_bands()
             check_snowy_taiga_trees()
             check_planted_oak()
-            check_apple_ground()
+            check_orchard_tree_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_plains_village()
                 rcon("forceload add 16 16 63 63")
