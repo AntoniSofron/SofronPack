@@ -95,6 +95,17 @@ def check_terrace_bands():
             rcon("forceload remove " + area)
     raise AssertionError("No complete two-chunk terrace at any test site")
 
+def check_garden():
+    for tree in ("palm", "cypress"):
+        rcon("fill 32 270 32 47 290 47 minecraft:air")
+        rcon("setblock 40 270 40 minecraft:grass_block")
+        rcon(f"place feature sofronpack:{tree} 40 271 40")
+        expect(f"block 40 271 40 sofronpack:{tree}_log")
+    rcon("fill 32 270 32 47 290 47 minecraft:air")
+    rcon("setblock 40 270 40 minecraft:grass_block")
+    rcon("place feature sofronpack:lavender 40 271 40")
+    expect("block 40 271 40 sofronpack:lavender")
+
 def check_mill():
     pos = "34 260 34"
     rcon(f"setblock {pos} sofronpack:mill[input=3,output=2]")
@@ -302,6 +313,7 @@ def main():
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
             check_terrace_bands()
             check_snowy_taiga_trees()
+            check_garden()
             check_mill()
             check_planted_oak()
             check_orchard_tree_ground()

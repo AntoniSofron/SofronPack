@@ -18,6 +18,7 @@ public final class TerraLabMod implements ModInitializer {
     public void onInitialize() {
         BiomePalette.register();
         pl.sofron.terralab.trees.TreeWoodContent.register();
+        pl.sofron.terralab.garden.GardenContent.register();
         VillageStructure.register();
         pl.sofron.atmosphere.SofronCloudAirflow.warmUp();
         pl.sofron.extended.ExtendedWorldPrefetch.register();

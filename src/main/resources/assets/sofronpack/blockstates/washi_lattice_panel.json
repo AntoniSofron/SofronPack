@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"sofronpack:block/washi_lattice_panel","y":0},"facing=east":{"model":"sofronpack:block/washi_lattice_panel","y":90},"facing=south":{"model":"sofronpack:block/washi_lattice_panel","y":180},"facing=west":{"model":"sofronpack:block/washi_lattice_panel","y":270}}}
