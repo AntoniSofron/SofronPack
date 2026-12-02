@@ -17,6 +17,10 @@
     "sofronpack:pine_slab",
     "sofronpack:apple_slab",
     "sofronpack:fir_slab",
-    "sofronpack:chestnut_slab"
+    "sofronpack:chestnut_slab",
+    "sofronpack:calcite_slab",
+    "sofronpack:smooth_basalt_slab",
+    "sofronpack:dripstone_block_slab",
+    "sofronpack:deepslate_slab"
   ]
 }

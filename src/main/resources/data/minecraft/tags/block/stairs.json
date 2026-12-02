@@ -17,6 +17,10 @@
     "sofronpack:pine_stairs",
     "sofronpack:apple_stairs",
     "sofronpack:fir_stairs",
-    "sofronpack:chestnut_stairs"
+    "sofronpack:chestnut_stairs",
+    "sofronpack:calcite_stairs",
+    "sofronpack:smooth_basalt_stairs",
+    "sofronpack:dripstone_block_stairs",
+    "sofronpack:deepslate_stairs"
   ]
 }
