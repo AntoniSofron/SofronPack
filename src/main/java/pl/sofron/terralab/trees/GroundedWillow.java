@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 
 public final class GroundedWillow implements Feature {
     public static final MapCodec<GroundedWillow> CODEC = MapCodec.unit(new GroundedWillow());
-    private static final List<BlockPos> ROOTS = List.of(new BlockPos(5, 0, 5), new BlockPos(5, 0, 3),
+    static final List<BlockPos> ROOTS = List.of(new BlockPos(5, 0, 5), new BlockPos(5, 0, 3),
             new BlockPos(5, 0, 6), new BlockPos(5, 0, 6), new BlockPos(5, 0, 5));
 
     @Override

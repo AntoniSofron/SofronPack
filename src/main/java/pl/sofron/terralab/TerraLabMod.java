@@ -45,6 +45,9 @@ public final class TerraLabMod implements ModInitializer {
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.FEATURE_TYPE,
                 net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "wild_rice"),
                 pl.sofron.terralab.rice.WildRiceFeature.CODEC);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.FEATURE_TYPE,
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(MOD_ID, "sapling_template"),
+                pl.sofron.terralab.trees.SaplingTemplate.CODEC);
         System.out.println("[SofronPack] Worldgen ready.");
     }
 }

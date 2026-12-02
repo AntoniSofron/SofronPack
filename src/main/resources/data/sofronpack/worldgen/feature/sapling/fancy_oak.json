@@ -1,0 +1,6 @@
+{
+  "type": "sofronpack:sapling_template",
+  "original": "minecraft:fancy_oak",
+  "model": "oak",
+  "giant": false
+}

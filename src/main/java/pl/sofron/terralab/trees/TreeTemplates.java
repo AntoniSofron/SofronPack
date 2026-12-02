@@ -30,9 +30,13 @@ final class TreeTemplates {
     static boolean placeTwoByTwo(WorldGenLevel level, RandomSource random, BlockPos origin, TreeFeature tree,
                                  String path, BlockPos root, Block log, Block wood, Block leaves) {
         var rotation = Rotation.getRandom(random);
-        var diagonal = new BlockPos(1, 0, 1).rotate(rotation);
-        var anchor = origin.offset(-Math.min(0, diagonal.getX()), 0, -Math.min(0, diagonal.getZ()));
+        var anchor = twoByTwoAnchor(origin, rotation);
         return place(level, random, anchor, tree, path, root, log, wood, leaves, rotation);
+    }
+
+    static BlockPos twoByTwoAnchor(BlockPos origin, Rotation rotation) {
+        var diagonal = new BlockPos(1, 0, 1).rotate(rotation);
+        return origin.offset(-Math.min(0, diagonal.getX()), 0, -Math.min(0, diagonal.getZ()));
     }
 
     static boolean place(WorldGenLevel level, RandomSource random, BlockPos origin, TreeFeature tree,
@@ -60,9 +64,9 @@ final class TreeTemplates {
         boolean decorate = !tree.decorators().isEmpty();
         Set<BlockPos> logs = decorate ? new HashSet<>() : Set.of();
         Set<BlockPos> leaves = decorate ? new HashSet<>() : Set.of();
-        if (log == Blocks.SPRUCE_LOG) {
+        if (log == Blocks.SPRUCE_LOG && species == null) {
             if (path.contains("pine_")) species = TreeWoodContent.PINE;
-            else if (level.getBiome(origin).is(SpruceVariants.FIR_TAIGA)) species = TreeWoodContent.FIR;
+            else if (!(level instanceof net.minecraft.server.level.ServerLevel) && level.getBiome(origin).is(SpruceVariants.FIR_TAIGA)) species = TreeWoodContent.FIR;
         }
         for (StructureBlockInfo block : wood) {
             Block target = block.state().getBlock();
@@ -77,8 +81,8 @@ final class TreeTemplates {
                 if (decorate) leaves.add(block.pos());
             }
         }
-        if (log == Blocks.JUNGLE_LOG) {
-            for (Block attachment : List.of(Blocks.COCOA, Blocks.VINE)) {
+        if (log == Blocks.JUNGLE_LOG || path.startsWith("swamp_willow_")) {
+            for (Block attachment : log == Blocks.JUNGLE_LOG ? List.of(Blocks.COCOA, Blocks.VINE) : List.of(Blocks.VINE)) {
                 var blocks = template.filterBlocks(corner, settings, attachment);
                 blocks.sort(java.util.Comparator.comparingInt((StructureBlockInfo b) -> b.pos().getY()).reversed());
                 for (var b : blocks) {
@@ -102,6 +106,8 @@ final class TreeTemplates {
         for (var pos : footprint) {
             var state = level.getBlockState(pos);
             if (state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || level.getBlockEntity(pos) != null) return false;
+            if (level instanceof net.minecraft.server.level.ServerLevel && !state.is(BlockTags.DIRT)
+                    && !(state.canBeReplaced() && level.getBlockState(pos.below()).is(BlockTags.DIRT))) return false;
             if (state.isFaceSturdy(level, pos, Direction.UP)) continue;
             var base = pos.below();
             var ground = level.getBlockState(base);

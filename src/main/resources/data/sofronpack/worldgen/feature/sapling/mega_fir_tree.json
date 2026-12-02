@@ -1,0 +1,6 @@
+{
+  "type": "sofronpack:sapling_template",
+  "original": "sofronpack:mega_fir_tree",
+  "model": "fir",
+  "giant": true
+}

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "pl.sofron.terralab.trees.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "SaplingGrowerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

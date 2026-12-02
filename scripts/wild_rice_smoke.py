@@ -95,6 +95,27 @@ def check_terrace_bands():
             rcon("forceload remove " + area)
     raise AssertionError("No complete two-chunk terrace at any test site")
 
+def check_planted_oak():
+    # Exercise normal bonemeal growth, including the grower and its template selection.
+    rcon("forceload add 32 32 63 63")
+    rcon("fill 33 268 33 61 268 61 minecraft:dirt")
+    rcon("fill 33 269 33 61 295 61 minecraft:air")
+    # Directly pulse adjacent dispensers; reposition on each attempt to clear
+    # the previous tree and expose fresh saplings.
+    for attempt in range(96):
+        x, z = (40, 54)[attempt % 2], (40, 54)[attempt // 2 % 2]
+        rcon(f"fill {x-6} 269 {z-6} {x+6} 293 {z+6} minecraft:air")
+        rcon(f"setblock {x} 269 {z} minecraft:oak_sapling[stage=1]")
+        rcon(f"setblock {x-1} 269 {z} minecraft:dispenser[facing=east]")
+        rcon(f"item replace block {x-1} 269 {z} container.0 with minecraft:bone_meal 64")
+        rcon(f"setblock {x-2} 269 {z} minecraft:redstone_block")
+        time.sleep(0.45)
+        result = rcon(f"fill {x-6} 269 {z-6} {x+6} 293 {z+6} minecraft:air replace minecraft:oak_wood")
+        if re.search(r"\b[1-9]\d* block", result, re.I):
+            print("PASS: planted oak grew a SofronPack template from bone meal", flush=True)
+            return
+    raise AssertionError("No authored oak grew from a planted sapling")
+
 def check_apple_ground():
     # Isolate the test above the terrain, inside the already loaded chunk.
     rcon("fill 32 279 32 47 307 47 minecraft:air")
@@ -119,6 +140,8 @@ def check_house_exteriors():
         "house_farm": [(0,2,"west"), (0,4,"west"), (4,2,"east"), (4,4,"east")],
         "house_farm_alt": [(0,2,"west"), (2,4,"south"), (4,4,"south")],
     }
+    chests = {"house": (2,5), "house_corner": (7,3), "house_corner_alt": (5,1),
+              "house_farm": (1,2), "house_farm_alt": (1,3)}
     directions = ["north", "east", "south", "west"]
     offsets = [(0,-1), (1,0), (0,1), (-1,0)]
     rotations = ["none", "clockwise_90", "180", "counterclockwise_90"]
@@ -130,6 +153,9 @@ def check_house_exteriors():
         for name, openings in facades.items():
             rcon("fill 29 269 29 49 280 49 minecraft:air")
             rcon(f"place template sofronpack:village/plains/{name} 39 270 39 {rotation}")
+            cx, cz = rotate(*chests[name])
+            loot = rcon(f"data get block {39+cx} 271 {39+cz} LootTable")
+            assert "minecraft:chests/village/village_plains_house" in loot, (name, rotation, loot)
             ox, oz = rotate(-1,-1)
             rcon(f"place template sofronpack:village/plains/exterior_torches/{name} {39+ox} 274 {39+oz} {rotation}")
             for x, z, facing in openings:
@@ -256,6 +282,7 @@ def main():
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
             check_terrace_bands()
             check_snowy_taiga_trees()
+            check_planted_oak()
             check_apple_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_plains_village()
