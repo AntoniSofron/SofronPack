@@ -38,9 +38,11 @@ public final class GardenContent {
             part(name+"_door",Blocks.OAK_DOOR,p -> new GardenDoor(BlockSetType.OAK,p));
         }
         part("lavender",Blocks.ALLIUM,p -> new FlowerBlock(MobEffects.REGENERATION,3,p));
-        part("tatami",Blocks.OAK_PLANKS,Block::new);
-        for (String panel : List.of("washi_panel","washi_lattice_panel","decorative_window","lifting_window"))
-            part(panel,Blocks.GLASS_PANE,p -> new PanelBlock(p,panel.equals("lifting_window")));
+        part("tatami", Blocks.OAK_PLANKS, TatamiBlock::new);
+        for (String panel : List.of("washi_panel", "washi_lattice_panel"))
+            part(panel, Blocks.GLASS_PANE, p -> new ConnectedPane(p.sound(SoundType.WOOL)));
+        part("decorative_window", Blocks.GLASS_PANE, ConnectedPane::new);
+        part("lifting_window", Blocks.GLASS_PANE, PanelBlock::new);
         part("sliding_washi_door",Blocks.OAK_DOOR,p -> new SlidingDoor(p));
         var doors = BuiltInRegistries.BLOCK.stream().filter(b -> b instanceof DoorBlock && !(b instanceof SlidingDoor))
                 .filter(b -> Set.of("sofronpack","minecraft").contains(BuiltInRegistries.BLOCK.getKey(b).getNamespace())).toList();
@@ -48,6 +50,10 @@ public final class GardenContent {
         CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB,Identifier.withDefaultNamespace("building_blocks")))
                 .register(out -> blocks.forEach(out::accept));
     }
+    private static final class ConnectedPane extends IronBarsBlock {
+        ConnectedPane(Properties properties) { super(properties); }
+    }
+
     static class GardenDoor extends DoorBlock {
         GardenDoor(BlockSetType type, BlockBehaviour.Properties p) { super(type,p); }
     }

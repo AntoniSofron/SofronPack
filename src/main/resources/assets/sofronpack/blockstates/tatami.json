@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"sofronpack:block/tatami"}}}
+{"variants":{"facing=north":{"model":"sofronpack:block/tatami","y":0},"facing=east":{"model":"sofronpack:block/tatami","y":90},"facing=south":{"model":"sofronpack:block/tatami","y":180},"facing=west":{"model":"sofronpack:block/tatami","y":270}}}

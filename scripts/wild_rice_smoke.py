@@ -108,6 +108,14 @@ def check_terrace_bands():
     raise AssertionError("No complete two-chunk terrace at any test site")
 
 def check_garden():
+    for panel in ("washi_panel", "washi_lattice_panel", "decorative_window"):
+        rcon(f"setblock 40 270 40 sofronpack:{panel}")
+        rcon("setblock 41 270 40 minecraft:glass_pane")
+        rcon("setblock 39 270 40 minecraft:stone")
+        expect(f"block 40 270 40 sofronpack:{panel}[west=true,east=true]")
+        rcon("setblock 41 270 40 minecraft:air")
+        expect(f"block 40 270 40 sofronpack:{panel}[west=true,east=false]")
+        rcon("setblock 39 270 40 minecraft:air")
     for tree, soil in (("palm", "grass_block"), ("cypress", "grass_block"), ("palm", "sand")):
         rcon("fill 32 270 32 47 290 47 minecraft:air")
         rcon("setblock 40 269 40 minecraft:stone")
