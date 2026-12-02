@@ -4,6 +4,8 @@ import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +44,7 @@ public final class GentleSlopeFeature implements Feature {
         int[] heights = new int[TerraceGrid.SIZE * TerraceGrid.SIZE];
         Block[] surfaces = new Block[heights.length];
         var cursor = new BlockPos.MutableBlockPos();
+        Block gravelStairs = SoilBlocks.stairs(Blocks.GRAVEL);
         // Include neighboring columns for both the two-deep terraces and their continuation.
         for (int z = -3; z < 19; z++) {
             for (int x = -3; x < 19; x++) {
@@ -54,7 +57,7 @@ public final class GentleSlopeFeature implements Feature {
                 boolean existing = state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM
                         && (state.is(Blocks.STONE_SLAB) || state.getBlock() instanceof SoilShape soil && naturalSurface(soil.soilBase()));
                 boolean plant = state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN);
-                if (snow || existing || plant) {
+                if (snow || existing || plant || state.is(gravelStairs)) {
                     y--;
                     cursor.set(startX + x, y, startZ + z);
                     state = level.getBlockState(cursor);
@@ -99,6 +102,14 @@ public final class GentleSlopeFeature implements Feature {
                 cursor.set(startX + x, heights[i] + 1, startZ + z);
                 var target = level.getBlockState(cursor);
                 if (!target.isAir() && !target.is(Blocks.SNOW)) continue;
+                if (surfaces[i] == Blocks.GRAVEL && (heights[i] & 1) == 0) {
+                    int uphill = TerraceGrid.uphillOffset(heights, i);
+                    Direction facing = uphill == 1 ? Direction.EAST : uphill == -1 ? Direction.WEST
+                            : uphill == TerraceGrid.SIZE ? Direction.SOUTH : Direction.NORTH;
+                    var stairs = gravelStairs.defaultBlockState().setValue(StairBlock.FACING, facing);
+                    placed |= level.setBlock(cursor, stairs, Block.UPDATE_CLIENTS);
+                    continue;
+                }
                 Block slab = surfaces[i] == Blocks.STONE ? Blocks.STONE_SLAB : SoilBlocks.slab(surfaces[i]);
                 placed |= level.setBlock(cursor, slab.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
@@ -108,6 +119,6 @@ public final class GentleSlopeFeature implements Feature {
 
     private static boolean naturalSurface(Block block) {
         return block == Blocks.GRASS_BLOCK || block == Blocks.DIRT || block == Blocks.SAND
-                || block == Blocks.RED_SAND || block == Blocks.SNOW_BLOCK || block == Blocks.STONE;
+                || block == Blocks.GRAVEL || block == Blocks.RED_SAND || block == Blocks.SNOW_BLOCK || block == Blocks.STONE;
     }
 }

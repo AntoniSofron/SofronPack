@@ -10,12 +10,16 @@ final class TerraceGrid {
     }
 
     static boolean isStep(int[] h, int i) {
+        return uphillOffset(h, i) != 0;
+    }
+
+    static int uphillOffset(int[] h, int i) {
         int low = h[i];
-        if (low == BLOCKED) return false;
+        if (low == BLOCKED) return 0;
         for (int d : OFFSETS) {
-            if (h[i - d] == low && h[i + d] == low + 1 && h[i + 2 * d] == low + 1) return true;
+            if (h[i - d] == low && h[i + d] == low + 1 && h[i + 2 * d] == low + 1) return d;
         }
-        return false;
+        return 0;
     }
 
     static boolean inBand(int[] h, boolean[] edge, int i) {
