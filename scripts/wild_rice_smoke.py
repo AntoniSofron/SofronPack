@@ -96,9 +96,10 @@ def check_terrace_bands():
     raise AssertionError("No complete two-chunk terrace at any test site")
 
 def check_garden():
-    for tree in ("palm", "cypress"):
+    for tree, soil in (("palm", "grass_block"), ("cypress", "grass_block"), ("palm", "sand")):
         rcon("fill 32 270 32 47 290 47 minecraft:air")
-        rcon("setblock 40 270 40 minecraft:grass_block")
+        rcon("setblock 40 269 40 minecraft:stone")
+        rcon(f"setblock 40 270 40 minecraft:{soil}")
         rcon(f"place feature sofronpack:{tree} 40 271 40")
         expect(f"block 40 271 40 sofronpack:{tree}_log")
     rcon("fill 32 270 32 47 290 47 minecraft:air")
