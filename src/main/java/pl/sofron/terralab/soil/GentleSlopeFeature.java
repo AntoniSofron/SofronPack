@@ -7,7 +7,6 @@ import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,13 +29,13 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 public final class GentleSlopeFeature implements Feature {
     private static final MapCodec<GentleSlopeFeature> CODEC = MapCodec.unit(new GentleSlopeFeature());
 
-    private record Shapes(Block slab, Block stairs) {}
-    private static final IdentityHashMap<Block, Shapes> SURFACES = new IdentityHashMap<>();
+    private static final IdentityHashMap<Block, Block> SURFACES = new IdentityHashMap<>();
     private static final Set<Block> TRANSITIONS = Collections.newSetFromMap(new IdentityHashMap<>());
 
     private static void add(Block base, Block slab, Block stairs) {
-        SURFACES.put(base, new Shapes(slab, stairs));
+        SURFACES.put(base, slab);
         TRANSITIONS.add(slab);
+        // Recognize terraces generated before 0.1.131 at old chunk boundaries.
         TRANSITIONS.add(stairs);
     }
 
@@ -131,16 +130,7 @@ public final class GentleSlopeFeature implements Feature {
                 cursor.set(startX + x, heights[i] + 1, startZ + z);
                 var target = level.getBlockState(cursor);
                 if (!target.isAir() && !target.is(Blocks.SNOW)) continue;
-                Shapes shapes = SURFACES.get(surfaces[i]);
-                if ((heights[i] & 1) == 0) {
-                    int uphill = TerraceGrid.uphillOffset(heights, i);
-                    Direction facing = uphill == 1 ? Direction.EAST : uphill == -1 ? Direction.WEST
-                            : uphill == TerraceGrid.SIZE ? Direction.SOUTH : Direction.NORTH;
-                    var stairs = shapes.stairs().defaultBlockState().setValue(StairBlock.FACING, facing);
-                    placed |= level.setBlock(cursor, stairs, Block.UPDATE_CLIENTS);
-                    continue;
-                }
-                placed |= level.setBlock(cursor, shapes.slab().defaultBlockState(), Block.UPDATE_CLIENTS);
+                placed |= level.setBlock(cursor, SURFACES.get(surfaces[i]).defaultBlockState(), Block.UPDATE_CLIENTS);
             }
         }
         return placed;

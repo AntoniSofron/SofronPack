@@ -92,7 +92,7 @@ def check_terrace_bands():
             for material in ("gravel", "grass_block", "snow_block", "granite", "andesite", "diorite", "tuff", "calcite", "deepslate", "smooth_basalt", "dripstone_block"):
                 prefix = "minecraft" if material in ("granite", "andesite", "diorite", "tuff") else "sofronpack"
                 shape_material = "snow" if material == "snow_block" else material
-                for y, shape in ((261, "slab[type=bottom]"), (262, "stairs[facing=south]")):
+                for y in (261, 262):
                     rcon(f"fill {x+10} 261 {z+2} {x+21} 264 {z+5} minecraft:air")
                     rcon(f"fill {x+10} 260 {z+2} {x+21} {y-1} {z+5} minecraft:stone")
                     rcon(f"fill {x+10} {y} {z+2} {x+21} {y} {z+5} minecraft:{material}")
@@ -100,7 +100,7 @@ def check_terrace_bands():
                     for offset in (0, 16):
                         rcon(f"place feature sofronpack:gentle_slopes {x+offset} {y} {z}")
                     for n in range(10, 22):
-                        expect(f"block {x+n} {y+1} {z+3} {prefix}:{shape_material}_{shape}")
+                        expect(f"block {x+n} {y+1} {z+3} {prefix}:{shape_material}_slab[type=bottom]")
             print("PASS: 12 consecutive terrace slabs across two chunks, bare lower tier, no isolated slab", flush=True)
             return
         finally:
