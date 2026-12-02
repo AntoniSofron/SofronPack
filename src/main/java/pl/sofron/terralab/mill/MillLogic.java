@@ -5,7 +5,7 @@ import java.util.function.IntFunction;
 /** Pure mechanical rules, shared by the server block and regression tests. */
 public final class MillLogic {
     public static final int MAX_SHAFT = 32;
-    public static final int CAPACITY = 8;
+    public static final int CAPACITY = 64;
     public static final int GRIND_TICKS = 80;
     public enum Part { SHAFT, SAILS, OTHER }
 

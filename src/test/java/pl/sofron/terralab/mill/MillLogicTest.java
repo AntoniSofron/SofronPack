@@ -18,11 +18,11 @@ class MillLogicTest {
     }
 
     @Test void inventoryNeverOverfillsAndRequiresInputAndOutputRoom() {
-        assertEquals(8, MillLogic.insertAmount(0, 64));
-        assertEquals(3, MillLogic.insertAmount(5, 64));
-        assertEquals(0, MillLogic.insertAmount(8, 1));
+        assertEquals(64, MillLogic.insertAmount(0, 64));
+        assertEquals(3, MillLogic.insertAmount(61, 64));
+        assertEquals(0, MillLogic.insertAmount(64, 1));
         assertFalse(MillLogic.canGrind(0, 0));
-        assertFalse(MillLogic.canGrind(1, 8));
+        assertFalse(MillLogic.canGrind(1, 64));
         assertTrue(MillLogic.canGrind(8, 7));
     }
 }

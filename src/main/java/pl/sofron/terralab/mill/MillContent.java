@@ -22,6 +22,16 @@ public final class MillContent {
     public static final Block SHAFT = block("mill_shaft", Blocks.OAK_FENCE, MillShaftBlock::new);
     public static final Block SAILS = block("mill_sails", Blocks.OAK_PLANKS, MillSailsBlock::new);
 
+    public static final net.minecraft.world.level.block.entity.BlockEntityType<MillInventory> INVENTORY =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.parse("sofronpack:mill"),
+                    net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MillInventory::new, MILL).build());
+    public static final net.minecraft.world.level.block.entity.BlockEntityType<MillRotor> ROTOR =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.parse("sofronpack:mill_rotor"),
+                    net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(MillRotor::new, SAILS, SHAFT).build());
+    public static final net.minecraft.world.inventory.MenuType<MillMenu> MENU =
+            Registry.register(BuiltInRegistries.MENU, Identifier.parse("sofronpack:mill"),
+                    new net.minecraft.world.inventory.MenuType<>(MillMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
+
     private static Item item(String name) {
         Identifier id = Identifier.fromNamespaceAndPath(TerraLabMod.MOD_ID, name);
         return Registry.register(BuiltInRegistries.ITEM, id,

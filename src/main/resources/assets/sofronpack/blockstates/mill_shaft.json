@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "sofronpack:block/mill_shaft"
-    }
-  }
-}
+{"variants":{"":{"model":"sofronpack:block/mill_shaft_particle"}}}

@@ -11,9 +11,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public final class MillSailsBlock extends Block {
-    private static final VoxelShape NORTH_SOUTH = Block.box(0, 0, 6, 16, 16, 10);
-    private static final VoxelShape EAST_WEST = Block.box(6, 0, 0, 10, 16, 16);
+public final class MillSailsBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
+    @Override public MillRotor newBlockEntity(BlockPos pos, BlockState state) { return new MillRotor(pos, state); }
 
     public MillSailsBlock(Properties properties) {
         super(properties);
@@ -32,9 +31,4 @@ public final class MillSailsBlock extends Block {
                 context.getHorizontalDirection().getOpposite());
     }
 
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() == Direction.Axis.Z
-                ? NORTH_SOUTH : EAST_WEST;
-    }
 }

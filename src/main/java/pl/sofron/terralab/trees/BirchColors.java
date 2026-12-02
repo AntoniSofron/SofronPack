@@ -27,6 +27,10 @@ public final class BirchColors implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        net.minecraft.client.gui.screens.MenuScreens.register(pl.sofron.terralab.mill.MillContent.MENU,
+                pl.sofron.terralab.mill.client.MillScreen::new);
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(pl.sofron.terralab.mill.MillContent.ROTOR,
+                context -> new pl.sofron.terralab.mill.client.MillRenderer());
         TreeBoatRenderers.register();
         BlockColorRegistry.register(List.of(BlockTintSources.grass()),
                 pl.sofron.terralab.soil.SoilBlocks.slab(Blocks.GRASS_BLOCK),
