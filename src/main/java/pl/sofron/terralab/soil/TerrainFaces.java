@@ -127,7 +127,6 @@ final class TerrainFaces {
     }
 
     private boolean enclosed(int i) {
-        boolean half = false;
         for (int d : AXES) {
             byte neighbor = cell(i+d);
             if (neighbor == HIGH) continue;
@@ -135,10 +134,9 @@ final class TerrainFaces {
                 var wall = read(i+d, 0);
                 if (wall.isCollisionShapeFullBlock(level, cursor)) continue;
             }
-            if (neighbor == HALF || neighbor == FLAT && band(i+d)) half = true;
-            else return false;
+            if (neighbor != HALF && !(neighbor == FLAT && band(i+d))) return false;
         }
-        return half;
+        return true;
     }
 
     boolean place() {

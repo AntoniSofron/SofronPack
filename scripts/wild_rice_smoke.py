@@ -127,6 +127,15 @@ def check_terrace_bands():
                     for inward in range(width):
                         expect(f"block {x+n} 276 {edge-inward} minecraft:granite_slab[type=bottom]")
                     expect(f"block {x+n} 276 {edge-width} minecraft:air")
+            # Isolated depressions at a chunk edge, with four walls or one open side.
+            for row in (2, 8):
+                rcon(f"fill {x+14} 295 {z+row-1} {x+16} 296 {z+row+1} minecraft:grass_block")
+                rcon(f"setblock {x+15} 296 {z+row} minecraft:air")
+            rcon(f"setblock {x+16} 296 {z+8} minecraft:air")
+            rcon(f"place feature sofronpack:gentle_slopes {x} 296 {z}")
+            expect(f"block {x+15} 296 {z+2} sofronpack:grass_block_slab[type=bottom]")
+            expect(f"block {x+15} 295 {z+2} minecraft:dirt")
+            expect(f"block {x+15} 296 {z+8} minecraft:air")
             # A covered staircase and its mirror, plus a one-cell gap bounded by three full blocks.
             rcon(f"fill {x+9} 280 {z+1} {x+22} 289 {z+10} minecraft:stone")
             rcon(f"fill {x+10} 282 {z+2} {x+21} 287 {z+4} minecraft:air")
