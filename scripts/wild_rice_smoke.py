@@ -89,7 +89,7 @@ def check_terrace_bands():
                 expect(f"block {x+n} 262 {z+3} sofronpack:sand_slab[type=bottom]")
                 expect(f"block {x+n} 262 {z+2} minecraft:air")
             expect(f"block {x+12} 262 {z+10} minecraft:air")
-            for material in ("gravel", "grass_block", "snow_block", "granite", "andesite", "diorite", "tuff", "calcite", "deepslate", "smooth_basalt", "dripstone_block"):
+            for material in ("gravel", "grass_block", "mycelium", "podzol", "snow_block", "granite", "andesite", "diorite", "tuff", "calcite", "deepslate", "smooth_basalt", "dripstone_block"):
                 prefix = "minecraft" if material in ("granite", "andesite", "diorite", "tuff") else "sofronpack"
                 shape_material = "snow" if material == "snow_block" else material
                 for y in (261, 262):
@@ -99,8 +99,22 @@ def check_terrace_bands():
                     rcon(f"fill {x+10} {y+1} {z+4} {x+21} {y+1} {z+5} minecraft:{material}")
                     for offset in (0, 16):
                         rcon(f"place feature sofronpack:gentle_slopes {x+offset} {y} {z}")
+                    expected = "minecraft:snow[layers=5]" if material == "snow_block" else f"{prefix}:{shape_material}_slab[type=bottom]"
                     for n in range(10, 22):
-                        expect(f"block {x+n} {y+1} {z+3} {prefix}:{shape_material}_slab[type=bottom]")
+                        expect(f"block {x+n} {y+1} {z+3} {expected}")
+                        if material in ("grass_block", "mycelium", "podzol"):
+                            expect(f"block {x+n} {y} {z+3} minecraft:dirt")
+            for depth, width in ((2, 1), (3, 1), (4, 2), (7, 2), (8, 3), (15, 3), (16, 4), (17, 4)):
+                edge = z + 15
+                rcon(f"fill {x+9} 274 {z-3} {x+22} 277 {z+18} minecraft:air")
+                rcon(f"fill {x+10} 275 {edge-depth+1} {x+21} 275 {edge} minecraft:granite")
+                rcon(f"fill {x+10} 276 {edge+1} {x+21} 276 {edge+2} minecraft:granite")
+                for offset in (0, 16):
+                    rcon(f"place feature sofronpack:gentle_slopes {x+offset} 275 {z}")
+                for n in (15, 16):
+                    for inward in range(width):
+                        expect(f"block {x+n} 276 {edge-inward} minecraft:granite_slab[type=bottom]")
+                    expect(f"block {x+n} 276 {edge-width} minecraft:air")
             print("PASS: 12 consecutive terrace slabs across two chunks, bare lower tier, no isolated slab", flush=True)
             return
         finally:
@@ -108,6 +122,13 @@ def check_terrace_bands():
     raise AssertionError("No complete two-chunk terrace at any test site")
 
 def check_garden():
+    rcon("setblock 42 270 40 minecraft:chest")
+    for shape, state, count in (("slab", "[type=double]", 2), ("stairs", "", 1)):
+        rcon(f"setblock 43 270 40 minecraft:stone_{shape}{state}")
+        for tool, material in (("diamond_pickaxe", "cobblestone"),
+                               ('diamond_pickaxe[enchantments={"minecraft:silk_touch":1}]', "stone")):
+            rcon(f"loot replace block 42 270 40 container.0 mine 43 270 40 minecraft:{tool}")
+            expect(f"data block 42 270 40 Items[{{Slot:0b,id:'minecraft:{material}_{shape}',count:{count}}}]")
     for panel in ("washi_panel", "washi_lattice_panel", "decorative_window"):
         rcon(f"setblock 40 270 40 sofronpack:{panel}")
         rcon("setblock 41 270 40 minecraft:glass_pane")

@@ -19,6 +19,16 @@ import pl.sofron.terralab.trees.SnowLeafTint;
 
 @Mixin(value = BlockRenderer.class, remap = false)
 abstract class OreMeshMixin extends AbstractBlockRenderContext {
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private org.joml.Vector3f posOffset;
+
+    @Inject(method = "renderModel", at = @At(value = "INVOKE",
+            target = "Lorg/joml/Vector3f;set(FFF)Lorg/joml/Vector3f;", shift = At.Shift.AFTER))
+    private void sofron$lowerPlant(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
+                                   net.minecraft.world.level.block.state.BlockState plant, net.minecraft.core.BlockPos plantPos,
+                                   net.minecraft.core.BlockPos origin, CallbackInfo ci) {
+        if (pl.sofron.terralab.soil.SoilGeometry.lowerCrop(plant, level, plantPos)) posOffset.y -= 0.5f;
+    }
+
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;
     @Unique private boolean sofron$topLeaves, sofron$bottomLeaves;
     @Unique private OreMasks sofron$atlas;

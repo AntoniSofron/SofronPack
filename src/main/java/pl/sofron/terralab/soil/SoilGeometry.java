@@ -1,10 +1,9 @@
 package pl.sofron.terralab.soil;
 
 import java.util.Map;
-import pl.sofron.terralab.rice.RiceCropBlock;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,12 +35,11 @@ public final class SoilGeometry {
     }
 
     public static boolean lowerCrop(BlockState crop, BlockGetter level, BlockPos pos) {
-        if (crop.getBlock() instanceof RiceCropBlock) return false;
         if (!(crop.getBlock() instanceof VegetationBlock)) return false;
         if (crop.getValueOrElse(DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
                 == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) pos = pos.below();
         var below = level.getBlockState(pos.below());
-        return below.getBlock() instanceof SoilSlab slab && slab.soilBase() == Blocks.FARMLAND
-                && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM && crop.is(BlockTags.MAINTAINS_FARMLAND);
+        return below.getBlock() instanceof SlabBlock && below.getValue(SlabBlock.TYPE) == SlabType.BOTTOM
+                || below.getBlock() instanceof StairBlock && below.getValue(StairBlock.HALF) == Half.BOTTOM;
     }
 }

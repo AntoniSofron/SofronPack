@@ -1,12 +1,12 @@
 package pl.sofron.terralab.soil;
 
 final class TerraceGrid {
-    static final int SIZE = 22;
+    static final int SIZE = 48;
     static final int BLOCKED = Integer.MIN_VALUE;
-    private static final int[] OFFSETS = {1, -1, SIZE, -SIZE};
+    static final int[] OFFSETS = {1, -1, SIZE, -SIZE};
 
     static int index(int x, int z) {
-        return (z + 3) * SIZE + x + 3;
+        return (z + 16) * SIZE + x + 16;
     }
 
     static boolean isStep(int[] h, int i) {
