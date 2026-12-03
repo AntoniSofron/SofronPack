@@ -56,8 +56,30 @@ final class TerrainFaces {
         return state.is(Blocks.WATER) && state.getFluidState().isSource();
     }
 
+    private static boolean groundCover(BlockState state) {
+        return (state.getBlock() instanceof VegetationBlock || state.is(Blocks.SUGAR_CANE)
+                || state.is(Blocks.CACTUS) || state.is(Blocks.BAMBOO) || state.is(Blocks.CACTUS_FLOWER))
+                && state.getFluidState().isEmpty() && !state.hasBlockEntity();
+    }
+
+    private boolean liftCover(BlockPos base, BlockState cover, BlockState shape) {
+        BlockPos top = base.above();
+        while (top.getY() <= level.getMaxY() && groundCover(level.getBlockState(top))) top = top.above();
+        if (top.getY() > level.getMaxY() || !level.isEmptyBlock(top)) return false;
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        if (!level.setBlock(base, shape, flags)) return false;
+        if (!cover.canSurvive(level, base.above())) {
+            level.setBlock(base, cover, flags);
+            return false;
+        }
+        for (BlockPos dest = top; dest.getY() > base.getY()+1; dest = dest.below())
+            level.setBlock(dest, level.getBlockState(dest.below()), flags);
+        level.setBlock(base.above(), cover, flags);
+        return true;
+    }
+
     private boolean open(BlockState state) {
-        return state.isAir() || sourceWater(state) || thinSnow(state);
+        return state.isAir() || sourceWater(state) || thinSnow(state) || outward == 1 && groundCover(state);
     }
 
     private byte cell(int i) {
@@ -131,7 +153,7 @@ final class TerrainFaces {
         }
         for (int s = 0; s < sections.length; s++) {
             var section = sections[s];
-            if (!section.maybeHas(state -> state.isAir() || state.is(Blocks.SNOW) || sourceWater(state))) continue;
+            if (!section.maybeHas(state -> state.isAir() || state.is(Blocks.SNOW) || sourceWater(state) || groundCover(state))) continue;
             for (int h = 0; h < 16; h++) {
                 if (section.hasOnlyAir() && h != 0 && h != 15) continue;
                 y = level.getMinY()+16*s+h;
@@ -171,7 +193,8 @@ final class TerrainFaces {
                         else shape = slabs.get(support.getBlock()).defaultBlockState()
                                 .setValue(SlabBlock.TYPE, outward == 1 ? SlabType.BOTTOM : SlabType.TOP)
                                 .setValue(SlabBlock.WATERLOGGED, sourceWater(cover));
-                        if (level.setBlock(cursor,shape,Block.UPDATE_CLIENTS)) {
+                        if (groundCover(cover) ? liftCover(cursor.immutable(), cover, shape)
+                                : level.setBlock(cursor,shape,Block.UPDATE_CLIENTS)) {
                             changed = true;
                             if (outward == 1 && CoveredSoil.organic(support))
                                 level.setBlock(cursor.below(),Blocks.DIRT.defaultBlockState(),Block.UPDATE_CLIENTS);

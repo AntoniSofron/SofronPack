@@ -97,13 +97,25 @@ def check_terrace_bands():
                     rcon(f"fill {x+10} 260 {z+2} {x+21} {y-1} {z+5} minecraft:stone")
                     rcon(f"fill {x+10} {y} {z+2} {x+21} {y} {z+5} minecraft:{material}")
                     rcon(f"fill {x+10} {y+1} {z+4} {x+21} {y+1} {z+5} minecraft:{material}")
+                    plants = ("short_grass", "poppy", "oak_sapling", "leaf_litter") if material == "grass_block" else (("brown_mushroom", "red_mushroom") if material == "mycelium" else ())
+                    for n, plant in enumerate(plants, 14):
+                        rcon(f"setblock {x+n} {y+1} {z+3} minecraft:{plant}")
                     for offset in (0, 16):
                         rcon(f"place feature sofronpack:gentle_slopes {x+offset} {y} {z}")
+                    for n, plant in enumerate(plants, 14):
+                        expect(f"block {x+n} {y+2} {z+3} minecraft:{plant}")
                     expected = "minecraft:snow[layers=5]" if material == "snow_block" else f"{prefix}:{shape_material}_slab[type=bottom]"
                     for n in range(10, 22):
                         expect(f"block {x+n} {y+1} {z+3} {expected}")
                         if material in ("grass_block", "mycelium", "podzol"):
                             expect(f"block {x+n} {y} {z+3} minecraft:dirt")
+            for n, material in enumerate(("oak", "stone", "brick"), 11):
+                for slab_type in ("bottom", "top", "double"):
+                    rcon(f"setblock {x+n} 269 {z+3} minecraft:{material}_slab[type={slab_type}]")
+                    rcon(f"setblock {x+n} 270 {z+3} minecraft:leaf_litter")
+                    rcon(f"setblock {x+n+1} 270 {z+3} minecraft:stone")
+                    rcon(f"setblock {x+n+1} 270 {z+3} minecraft:air")
+                    expect(f"block {x+n} 270 {z+3} minecraft:leaf_litter")
             for depth, width in ((2, 1), (3, 1), (4, 2), (7, 2), (8, 3), (15, 3), (16, 4), (17, 4)):
                 edge = z + 15
                 rcon(f"fill {x+9} 274 {z-3} {x+22} 277 {z+18} minecraft:air")
