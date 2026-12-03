@@ -35,7 +35,14 @@ public final class SoilGeometry {
     }
 
     public static boolean lowerCrop(BlockState crop, BlockGetter level, BlockPos pos) {
-        if (!(crop.getBlock() instanceof VegetationBlock)) return false;
+        boolean stalk = crop.is(Blocks.CACTUS) || crop.is(Blocks.SUGAR_CANE) || crop.is(Blocks.BAMBOO);
+        if (!stalk && !(crop.getBlock() instanceof VegetationBlock) && !crop.is(Blocks.CACTUS_FLOWER)) return false;
+        if (crop.is(Blocks.CACTUS_FLOWER) && level.getBlockState(pos.below()).is(Blocks.CACTUS)) {
+            crop = Blocks.CACTUS.defaultBlockState();
+            pos = pos.below();
+            stalk = true;
+        }
+        if (stalk) while (level.getBlockState(pos.below()).is(crop.getBlock())) pos = pos.below();
         if (crop.getValueOrElse(DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
                 == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) pos = pos.below();
         var below = level.getBlockState(pos.below());

@@ -115,6 +115,20 @@ def check_terrace_bands():
                     for inward in range(width):
                         expect(f"block {x+n} 276 {edge-inward} minecraft:granite_slab[type=bottom]")
                     expect(f"block {x+n} 276 {edge-width} minecraft:air")
+            # A covered staircase and its mirror, plus a one-cell gap bounded by three full blocks.
+            rcon(f"fill {x+9} 280 {z+1} {x+22} 289 {z+10} minecraft:stone")
+            rcon(f"fill {x+10} 282 {z+2} {x+21} 287 {z+4} minecraft:air")
+            rcon(f"fill {x+10} 283 {z+5} {x+21} 286 {z+8} minecraft:air")
+            rcon(f"setblock {x+14} 283 {z+6} minecraft:stone_slab[type=bottom]")
+            rcon(f"setblock {x+14} 283 {z+7} minecraft:air")
+            for dx, dz in ((-1, 0), (1, 0), (0, 1)):
+                rcon(f"setblock {x+14+dx} 283 {z+7+dz} minecraft:stone")
+            for offset in (0, 16):
+                rcon(f"place feature sofronpack:gentle_slopes {x+offset} 283 {z}")
+            for n in (15, 16):
+                expect(f"block {x+n} 282 {z+4} minecraft:stone_slab[type=bottom]")
+                expect(f"block {x+n} 287 {z+4} minecraft:stone_slab[type=top]")
+            expect(f"block {x+14} 283 {z+7} minecraft:stone_slab[type=bottom]")
             print("PASS: 12 consecutive terrace slabs across two chunks, bare lower tier, no isolated slab", flush=True)
             return
         finally:
