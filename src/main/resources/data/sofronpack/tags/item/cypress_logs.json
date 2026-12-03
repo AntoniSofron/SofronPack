@@ -1,0 +1,8 @@
+{
+  "values": [
+    "sofronpack:cypress_log",
+    "sofronpack:cypress_wood",
+    "sofronpack:stripped_cypress_log",
+    "sofronpack:stripped_cypress_wood"
+  ]
+}

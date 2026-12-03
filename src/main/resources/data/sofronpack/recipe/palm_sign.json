@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PPP",
+    " S "
+  ],
+  "key": {
+    "P": "sofronpack:palm_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "sofronpack:palm_sign",
+    "count": 3
+  }
+}

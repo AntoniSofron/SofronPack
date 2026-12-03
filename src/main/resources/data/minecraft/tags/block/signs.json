@@ -3,6 +3,8 @@
     "sofronpack:pine_sign",
     "sofronpack:apple_sign",
     "sofronpack:fir_sign",
-    "sofronpack:chestnut_sign"
+    "sofronpack:chestnut_sign",
+    "sofronpack:palm_sign",
+    "sofronpack:cypress_sign"
   ]
 }

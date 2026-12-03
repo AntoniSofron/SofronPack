@@ -3,6 +3,10 @@
     "sofronpack:pine_door",
     "sofronpack:apple_door",
     "sofronpack:fir_door",
-    "sofronpack:chestnut_door"
+    "sofronpack:chestnut_door",
+    "sofronpack:palm_door",
+    "sofronpack:cypress_door",
+    "sofronpack:tall_palm_door",
+    "sofronpack:tall_cypress_door"
   ]
 }

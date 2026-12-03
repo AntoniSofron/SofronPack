@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "sofronpack:palm_planks"
+  },
+  "result": {
+    "id": "sofronpack:palm_slab",
+    "count": 6
+  }
+}

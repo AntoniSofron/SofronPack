@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": "sofronpack:cypress_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "sofronpack:cypress_fence",
+    "count": 3
+  }
+}

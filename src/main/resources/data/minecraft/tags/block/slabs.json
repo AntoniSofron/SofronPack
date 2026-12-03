@@ -21,6 +21,8 @@
     "sofronpack:calcite_slab",
     "sofronpack:smooth_basalt_slab",
     "sofronpack:dripstone_block_slab",
-    "sofronpack:deepslate_slab"
+    "sofronpack:deepslate_slab",
+    "sofronpack:palm_slab",
+    "sofronpack:cypress_slab"
   ]
 }

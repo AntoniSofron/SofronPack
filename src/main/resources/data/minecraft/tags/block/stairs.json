@@ -21,6 +21,8 @@
     "sofronpack:calcite_stairs",
     "sofronpack:smooth_basalt_stairs",
     "sofronpack:dripstone_block_stairs",
-    "sofronpack:deepslate_stairs"
+    "sofronpack:deepslate_stairs",
+    "sofronpack:palm_stairs",
+    "sofronpack:cypress_stairs"
   ]
 }

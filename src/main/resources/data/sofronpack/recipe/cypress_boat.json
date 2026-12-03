@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "# #",
+    "###"
+  ],
+  "key": {
+    "#": "sofronpack:cypress_planks"
+  },
+  "result": {
+    "id": "sofronpack:cypress_boat"
+  }
+}

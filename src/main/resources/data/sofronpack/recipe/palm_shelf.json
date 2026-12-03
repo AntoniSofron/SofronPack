@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LLL",
+    "   ",
+    "LLL"
+  ],
+  "key": {
+    "L": "sofronpack:stripped_palm_log"
+  },
+  "result": {
+    "id": "sofronpack:palm_shelf",
+    "count": 6
+  }
+}

@@ -3,6 +3,8 @@
     "sofronpack:pine_slab",
     "sofronpack:apple_slab",
     "sofronpack:fir_slab",
-    "sofronpack:chestnut_slab"
+    "sofronpack:chestnut_slab",
+    "sofronpack:palm_slab",
+    "sofronpack:cypress_slab"
   ]
 }

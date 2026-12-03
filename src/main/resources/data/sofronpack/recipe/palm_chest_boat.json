@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sofronpack:palm_boat",
+    "minecraft:chest"
+  ],
+  "result": {
+    "id": "sofronpack:palm_chest_boat"
+  }
+}

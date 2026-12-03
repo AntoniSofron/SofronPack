@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P"
+  ],
+  "key": {
+    "P": "sofronpack:cypress_planks"
+  },
+  "result": {
+    "id": "sofronpack:cypress_button",
+    "count": 1
+  }
+}

@@ -1,1 +1,28 @@
-{"values":["sofronpack:palm_log","sofronpack:cypress_log"]}
+{
+  "values": [
+    "sofronpack:palm_log",
+    "sofronpack:cypress_log",
+    "sofronpack:pine_log",
+    "sofronpack:stripped_pine_log",
+    "sofronpack:pine_wood",
+    "sofronpack:stripped_pine_wood",
+    "sofronpack:apple_log",
+    "sofronpack:stripped_apple_log",
+    "sofronpack:apple_wood",
+    "sofronpack:stripped_apple_wood",
+    "sofronpack:fir_log",
+    "sofronpack:stripped_fir_log",
+    "sofronpack:fir_wood",
+    "sofronpack:stripped_fir_wood",
+    "sofronpack:chestnut_log",
+    "sofronpack:stripped_chestnut_log",
+    "sofronpack:chestnut_wood",
+    "sofronpack:stripped_chestnut_wood",
+    "sofronpack:stripped_palm_log",
+    "sofronpack:palm_wood",
+    "sofronpack:stripped_palm_wood",
+    "sofronpack:stripped_cypress_log",
+    "sofronpack:cypress_wood",
+    "sofronpack:stripped_cypress_wood"
+  ]
+}

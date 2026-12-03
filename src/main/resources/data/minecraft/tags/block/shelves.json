@@ -3,6 +3,8 @@
     "sofronpack:pine_shelf",
     "sofronpack:apple_shelf",
     "sofronpack:fir_shelf",
-    "sofronpack:chestnut_shelf"
+    "sofronpack:chestnut_shelf",
+    "sofronpack:palm_shelf",
+    "sofronpack:cypress_shelf"
   ]
 }

@@ -3,6 +3,8 @@
     "sofronpack:pine_button",
     "sofronpack:apple_button",
     "sofronpack:fir_button",
-    "sofronpack:chestnut_button"
+    "sofronpack:chestnut_button",
+    "sofronpack:palm_button",
+    "sofronpack:cypress_button"
   ]
 }

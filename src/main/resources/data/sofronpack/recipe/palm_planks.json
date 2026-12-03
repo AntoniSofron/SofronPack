@@ -1,1 +1,11 @@
-{"type":"minecraft:crafting_shaped","pattern":["L"],"key":{"L":"sofronpack:palm_log"},"result":{"id":"sofronpack:palm_planks","count":4}}
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#sofronpack:palm_logs"
+  ],
+  "result": {
+    "id": "sofronpack:palm_planks",
+    "count": 4
+  }
+}

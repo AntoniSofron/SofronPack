@@ -1,1 +1,11 @@
-{"type":"minecraft:crafting_shaped","pattern":["L"],"key":{"L":"sofronpack:cypress_log"},"result":{"id":"sofronpack:cypress_planks","count":4}}
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#sofronpack:cypress_logs"
+  ],
+  "result": {
+    "id": "sofronpack:cypress_planks",
+    "count": 4
+  }
+}

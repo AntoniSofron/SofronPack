@@ -21,6 +21,8 @@ public final class TreeBoats {
     public static final Pair APPLE = create("apple");
     public static final Pair FIR = create("fir");
     public static final Pair CHESTNUT = create("chestnut");
+    public static final Pair PALM = create("palm");
+    public static final Pair CYPRESS = create("cypress");
 
     private static Identifier id(String name) {
         return Identifier.fromNamespaceAndPath("sofronpack", name);
@@ -55,6 +57,8 @@ public final class TreeBoats {
                     output.accept(APPLE.item()); output.accept(APPLE.chestItem());
                     output.accept(FIR.item()); output.accept(FIR.chestItem());
                     output.accept(CHESTNUT.item()); output.accept(CHESTNUT.chestItem());
+                    output.accept(PALM.item()); output.accept(PALM.chestItem());
+                    output.accept(CYPRESS.item()); output.accept(CYPRESS.chestItem());
                 });
     }
 }

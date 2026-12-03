@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P"
+  ],
+  "key": {
+    "P": "sofronpack:palm_planks"
+  },
+  "result": {
+    "id": "sofronpack:palm_button",
+    "count": 1
+  }
+}

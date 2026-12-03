@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sofronpack:block/cypress_slab"
+    },
+    "type=double": {
+      "model": "sofronpack:block/cypress_planks"
+    },
+    "type=top": {
+      "model": "sofronpack:block/cypress_slab_top"
+    }
+  }
+}
