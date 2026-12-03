@@ -52,7 +52,13 @@ final class TerrainFaces {
         return outward == 1 && state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) <= 3;
     }
 
-    private boolean open(BlockState state) { return state.isAir() || thinSnow(state); }
+    private static boolean sourceWater(BlockState state) {
+        return state.is(Blocks.WATER) && state.getFluidState().isSource();
+    }
+
+    private boolean open(BlockState state) {
+        return state.isAir() || sourceWater(state) || thinSnow(state);
+    }
 
     private byte cell(int i) {
         if (stamps[i] == stamp) return cells[i];
@@ -125,7 +131,7 @@ final class TerrainFaces {
         }
         for (int s = 0; s < sections.length; s++) {
             var section = sections[s];
-            if (!section.maybeHas(state -> state.isAir() || state.is(Blocks.SNOW))) continue;
+            if (!section.maybeHas(state -> state.isAir() || state.is(Blocks.SNOW) || sourceWater(state))) continue;
             for (int h = 0; h < 16; h++) {
                 if (section.hasOnlyAir() && h != 0 && h != 15) continue;
                 y = level.getMinY()+16*s+h;
@@ -159,11 +165,12 @@ final class TerrainFaces {
                         var support = read(i,-outward);
                         var cover = read(i,0);
                         BlockState shape;
-                        if (outward == 1 && (thinSnow(cover) || support.is(Blocks.SNOW_BLOCK)))
+                        if (!sourceWater(cover) && outward == 1 && (thinSnow(cover) || support.is(Blocks.SNOW_BLOCK)))
                             shape = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,5);
                         else if (support.is(Blocks.SNOW_BLOCK)) continue;
                         else shape = slabs.get(support.getBlock()).defaultBlockState()
-                                .setValue(SlabBlock.TYPE, outward == 1 ? SlabType.BOTTOM : SlabType.TOP);
+                                .setValue(SlabBlock.TYPE, outward == 1 ? SlabType.BOTTOM : SlabType.TOP)
+                                .setValue(SlabBlock.WATERLOGGED, sourceWater(cover));
                         if (level.setBlock(cursor,shape,Block.UPDATE_CLIENTS)) {
                             changed = true;
                             if (outward == 1 && CoveredSoil.organic(support))

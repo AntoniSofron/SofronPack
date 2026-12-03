@@ -3,6 +3,8 @@
     "sofronpack:sand_slab",
     "sofronpack:sand_stairs",
     "sofronpack:red_sand_slab",
-    "sofronpack:red_sand_stairs"
+    "sofronpack:red_sand_stairs",
+    "sofronpack:grass_block_slab",
+    "sofronpack:grass_block_stairs"
   ]
 }

@@ -129,6 +129,17 @@ def check_terrace_bands():
                 expect(f"block {x+n} 282 {z+4} minecraft:stone_slab[type=bottom]")
                 expect(f"block {x+n} 287 {z+4} minecraft:stone_slab[type=top]")
             expect(f"block {x+14} 283 {z+7} minecraft:stone_slab[type=bottom]")
+            # Rebuild the test chamber completely flooded. Open half of its roof to the sky.
+            rcon(f"fill {x+9} 280 {z+1} {x+22} 289 {z+10} minecraft:stone")
+            rcon(f"fill {x+10} 282 {z+2} {x+21} 287 {z+4} minecraft:water")
+            rcon(f"fill {x+10} 283 {z+5} {x+21} 286 {z+8} minecraft:water")
+            rcon(f"fill {x+10} 287 {z+2} {x+15} 289 {z+8} minecraft:water")
+            for offset in (0, 16):
+                rcon(f"place feature sofronpack:gentle_slopes {x+offset} 283 {z}")
+            for n in (13, 18):
+                expect(f"block {x+n} 282 {z+4} minecraft:stone_slab[type=bottom,waterlogged=true]")
+                expect(f"block {x+n} 284 {z+4} minecraft:water[level=0]")
+            expect(f"block {x+18} 287 {z+4} minecraft:stone_slab[type=top,waterlogged=true]")
             print("PASS: 12 consecutive terrace slabs across two chunks, bare lower tier, no isolated slab", flush=True)
             return
         finally:
@@ -136,6 +147,19 @@ def check_terrace_bands():
     raise AssertionError("No complete two-chunk terrace at any test site")
 
 def check_garden():
+    # Trigger a survival check on wet and dry grass shapes side by side.
+    rcon("fill 33 267 33 45 268 39 minecraft:stone")
+    for x, shape in ((35, "slab"), (41, "stairs")):
+        for z in (34, 38):
+            rcon(f"setblock {x} 268 {z} sofronpack:grass_block_{shape}")
+            if z == 34:
+                rcon(f"setblock {x+1} 268 {z} minecraft:water")
+            rcon(f"setblock {x} 269 {z} minecraft:sugar_cane")
+            rcon(f"setblock {x+1} 269 {z} minecraft:stone")
+    time.sleep(1)
+    for x in (35, 41):
+        expect(f"block {x} 269 34 minecraft:sugar_cane")
+        expect(f"block {x} 269 38 minecraft:air")
     rcon("setblock 42 270 40 minecraft:chest")
     for shape, state, count in (("slab", "[type=double]", 2), ("stairs", "", 1)):
         rcon(f"setblock 43 270 40 minecraft:stone_{shape}{state}")
