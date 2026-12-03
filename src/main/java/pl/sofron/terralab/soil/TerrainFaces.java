@@ -19,6 +19,7 @@ final class TerrainFaces {
     private static final byte FLAT = 1, HIGH = 2, HALF = 3, OTHER = 4;
     private final WorldGenLevel level;
     private final ChunkAccess chunk;
+    private final ChunkAccess[] neighbors = new ChunkAccess[9];
     private final Map<Block,Block> slabs;
     private final Set<Block> transitions;
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -31,6 +32,7 @@ final class TerrainFaces {
     TerrainFaces(WorldGenLevel level, ChunkAccess chunk, Map<Block,Block> slabs, Set<Block> transitions) {
         this.level = level;
         this.chunk = chunk;
+        neighbors[4] = chunk;
         this.slabs = slabs;
         this.transitions = transitions;
         startX = chunk.getPos().getMinBlockX();
@@ -38,7 +40,12 @@ final class TerrainFaces {
     }
 
     private BlockState read(int i, int dy) {
-        return level.getBlockState(cursor.set(startX + i % SIZE - 16, y + dy, startZ + i / SIZE - 16));
+        int x = i % SIZE, z = i / SIZE;
+        int slot = (z >> 4) * 3 + (x >> 4);
+        var source = neighbors[slot];
+        cursor.set(startX+x-16, y+dy, startZ+z-16);
+        if (source == null) neighbors[slot] = source = level.getChunk(cursor.getX() >> 4, cursor.getZ() >> 4);
+        return source.getBlockState(cursor);
     }
 
     private boolean thinSnow(BlockState state) {
@@ -95,7 +102,11 @@ final class TerrainFaces {
         boolean half = false;
         for (int d : AXES) {
             byte neighbor = cell(i+d);
-            if (neighbor == HIGH || slabs.containsKey(read(i+d,0).getBlock())) continue;
+            if (neighbor == HIGH) continue;
+            if (neighbor == OTHER) {
+                var wall = read(i+d, 0);
+                if (wall.isCollisionShapeFullBlock(level, cursor)) continue;
+            }
             if (neighbor == HALF || neighbor == FLAT && band(i+d)) half = true;
             else return false;
         }
@@ -120,6 +131,11 @@ final class TerrainFaces {
                 y = level.getMinY()+16*s+h;
                 if (y <= level.getMinY() || y >= level.getMaxY()) continue;
                 for (outward = 1; outward >= -1; outward -= 2) {
+                    if (section.hasOnlyAir()) {
+                        int adjacent = s-outward;
+                        if (h != (outward == 1 ? 0 : 15) || adjacent < 0 || adjacent >= sections.length
+                                || sections[adjacent].hasOnlyAir()) continue;
+                    }
                     stamp++;
                     boolean any = false;
                     for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {

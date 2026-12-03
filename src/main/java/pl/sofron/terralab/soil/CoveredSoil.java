@@ -29,8 +29,8 @@ public final class CoveredSoil {
                     for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
                         if (!organic(blocks.getBlockState(x,y,z))) continue;
                         cursor.set(chunk.getPos().getMinBlockX()+x, level.getMinY()+16*section+y, chunk.getPos().getMinBlockZ()+z);
-                        if (covering(level.getBlockState(cursor.above())))
-                            level.setBlock(cursor, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        if (covering(chunk.getBlockState(cursor.above())))
+                            chunk.setBlockState(cursor, Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
             }
         });
