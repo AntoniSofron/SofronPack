@@ -69,17 +69,18 @@ public final class BirchColors implements ClientModInitializer {
             var p = palette(biome);
             return p == null ? BiomePalette.DEFAULT_SPRUCE : p.spruce();
         });
-        for (Block leaf : new Block[]{Blocks.JUNGLE_LEAVES, Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES, Blocks.MANGROVE_LEAVES}) {
+        for (Block leaf : new Block[]{Blocks.JUNGLE_LEAVES, Blocks.ACACIA_LEAVES, Blocks.MANGROVE_LEAVES}) {
             register(leaf, BlockTintSources.foliage().color(leaf.defaultBlockState()),
                     (biome, x, z) -> biome.getFoliageColor());
         }
         // Pale oak texture is normalized so the fixed tint reproduces its original color.
         register(Blocks.PALE_OAK_LEAVES, 0xFFA0A69C, (biome, x, z) -> 0xA0A69C);
-        register(Blocks.OAK_LEAVES, BlockTintSources.foliage().color(Blocks.OAK_LEAVES.defaultBlockState()),
-                (biome, x, z) -> {
-                    var p = palette(biome);
-                    return p == null || p.oak() < 0 ? biome.getFoliageColor() : p.oak();
-                });
+        ColorResolver oakColor = (biome, x, z) -> {
+            var p = palette(biome);
+            return p == null || p.oak() < 0 ? biome.getFoliageColor() : p.oak();
+        };
+        for (Block oak : List.of(Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES))
+            register(oak, BlockTintSources.foliage().color(oak.defaultBlockState()), oakColor);
     }
 
     private static void register(Block block, int defaultColor, ColorResolver resolver) {

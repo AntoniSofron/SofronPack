@@ -196,6 +196,12 @@ def check_garden():
         rcon("setblock 41 270 40 minecraft:air")
         expect(f"block 40 270 40 sofronpack:{panel}[west=true,east=false]")
         rcon("setblock 39 270 40 minecraft:air")
+    rcon("fill 35 270 35 45 294 45 minecraft:air")
+    rcon("setblock 40 270 40 sofronpack:palm_leaves[persistent=true]")
+    for _ in range(32):
+        rcon("place feature sofronpack:tropical_island_trees 40 271 40")
+    expect("block 40 270 40 sofronpack:palm_leaves")
+    expect("block 40 271 40 minecraft:air")
     for tree, soil in (("palm", "grass_block"), ("cypress", "grass_block"), ("palm", "sand")):
         rcon("fill 32 270 32 47 295 47 minecraft:air")
         rcon("setblock 40 269 40 minecraft:stone")

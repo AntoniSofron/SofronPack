@@ -275,7 +275,7 @@ public final class ExtendedSurfaceMesh {
             if (name.startsWith("minecraft:pale_oak_leaves")) return 0xA0A69C;
             if (name.startsWith("minecraft:birch_leaves")) return palette == null ? 0x80A755 : palette.birch();
             if (palette != null && palette.oak() >= 0) {
-                if (name.startsWith("minecraft:oak_leaves")) return palette.oak();
+                if (name.startsWith("minecraft:oak_leaves") || name.startsWith("minecraft:dark_oak_leaves")) return palette.oak();
                 if (name.startsWith("sofronpack:apple_leaves")) return palette.apple();
                 if (name.startsWith("sofronpack:chestnut_leaves")) return palette.chestnut();
             }
