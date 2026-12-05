@@ -385,7 +385,7 @@ def main():
         thread.start()
         try:
             wait_ready(process, lines, timeout=300)
-            for biome in ("shrubland", "rainforest"):
+            for biome in ("shrubland", "rainforest", "tropical_island"):
                 result = rcon(f"locate biome sofronpack:{biome}")
                 if "blocks away" not in result:
                     raise AssertionError(f"Could not locate {biome}: {result}")
