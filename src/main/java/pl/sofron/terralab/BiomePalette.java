@@ -15,7 +15,7 @@ public record BiomePalette(int id, int sky, int fog, int water, int grass, int f
     private static final Map<String, BiomePalette> BIOMES = new HashMap<>();
     // IDs in the CSV are persistent. Old snapshots have 0 or 255 in the high byte.
     private static final BiomePalette[] BY_ID = new BiomePalette[256];
-    public static final int DEFAULT_BIRCH = 0x80A755, DEFAULT_SPRUCE = 0x619961, DEFAULT_PINE = 0x72AA44, DEFAULT_FIR = 0x4E9E35;
+    public static final int DEFAULT_BIRCH = 0x80A755, DEFAULT_SPRUCE = 0x619961, DEFAULT_PINE = 0x72AA44, DEFAULT_FIR = 0x4E9E35, DEFAULT_CYPRESS = 0x85994C;
 
     static {
         var resource = BiomePalette.class.getResourceAsStream("/assets/sofronpack/atmosphere/biome_colors.csv");
@@ -53,6 +53,10 @@ public record BiomePalette(int id, int sky, int fog, int water, int grass, int f
 
     public int pine() {
         return coniferColor(DEFAULT_PINE);
+    }
+
+    public int cypress() {
+        return coniferColor(DEFAULT_CYPRESS);
     }
 
     public int fir() {

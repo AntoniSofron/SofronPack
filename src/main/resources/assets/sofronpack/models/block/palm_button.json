@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_button"
+  "parent": "minecraft:block/jungle_button",
+  "textures": {
+    "texture": "sofronpack:block/palm_planks"
+  }
 }

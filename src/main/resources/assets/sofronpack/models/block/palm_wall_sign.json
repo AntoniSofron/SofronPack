@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_wall_sign"
+  "parent": "minecraft:block/jungle_wall_sign",
+  "textures": {
+    "particle": "sofronpack:block/palm_planks"
+  }
 }

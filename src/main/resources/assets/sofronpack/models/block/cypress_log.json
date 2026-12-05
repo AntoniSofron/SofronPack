@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/spruce_log",
+  "textures": {
+    "end": "sofronpack:block/cypress_log_top",
+    "side": "sofronpack:block/cypress_log"
+  }
+}

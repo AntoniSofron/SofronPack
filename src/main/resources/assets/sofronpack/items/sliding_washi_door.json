@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"sofronpack:block/sliding_washi_door"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sofronpack:block/sliding_washi_door_bottom"
+  }
+}

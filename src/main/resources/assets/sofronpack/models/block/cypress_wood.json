@@ -1,3 +1,7 @@
 {
-  "parent": "minecraft:block/spruce_wood"
+  "parent": "minecraft:block/spruce_wood",
+  "textures": {
+    "end": "sofronpack:block/cypress_log",
+    "side": "sofronpack:block/cypress_log"
+  }
 }

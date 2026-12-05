@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/jungle_log",
+  "textures": {
+    "end": "sofronpack:block/palm_log_top",
+    "side": "sofronpack:block/palm_log"
+  }
+}

@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_fence_inventory"
+  "parent": "minecraft:block/jungle_fence_inventory",
+  "textures": {
+    "texture": "sofronpack:block/palm_planks"
+  }
 }

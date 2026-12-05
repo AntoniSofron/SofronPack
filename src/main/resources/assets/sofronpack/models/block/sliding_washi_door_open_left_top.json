@@ -1,0 +1,7 @@
+{
+  "parent": "sofronpack:block/sliding_washi_door_open_left",
+  "textures": {
+    "panel": "sofronpack:block/sliding_washi_door_top",
+    "particle": "sofronpack:block/sliding_washi_door_top"
+  }
+}

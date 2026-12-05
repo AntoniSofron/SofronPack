@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/spruce_button_inventory"
+  "parent": "minecraft:block/spruce_button_inventory",
+  "textures": {
+    "texture": "sofronpack:block/cypress_planks"
+  }
 }

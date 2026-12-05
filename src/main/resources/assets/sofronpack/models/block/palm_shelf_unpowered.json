@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_shelf_unpowered"
+  "parent": "minecraft:block/jungle_shelf_unpowered",
+  "textures": {
+    "particle": "sofronpack:block/stripped_palm_log"
+  }
 }

@@ -1,3 +1,8 @@
 {
-  "parent": "minecraft:block/spruce_stairs"
+  "parent": "minecraft:block/spruce_stairs",
+  "textures": {
+    "bottom": "sofronpack:block/cypress_planks",
+    "side": "sofronpack:block/cypress_planks",
+    "top": "sofronpack:block/cypress_planks"
+  }
 }

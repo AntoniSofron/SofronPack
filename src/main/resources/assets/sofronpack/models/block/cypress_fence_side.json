@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/spruce_fence_side"
+  "parent": "minecraft:block/spruce_fence_side",
+  "textures": {
+    "texture": "sofronpack:block/cypress_planks"
+  }
 }

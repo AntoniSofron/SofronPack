@@ -1,1 +1,6 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/spruce_planks"}}
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "sofronpack:block/cypress_planks"
+  }
+}

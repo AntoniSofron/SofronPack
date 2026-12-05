@@ -1,3 +1,7 @@
 {
-  "parent": "minecraft:block/stripped_jungle_log"
+  "parent": "minecraft:block/stripped_jungle_log",
+  "textures": {
+    "end": "sofronpack:block/stripped_palm_log_top",
+    "side": "sofronpack:block/stripped_palm_log"
+  }
 }

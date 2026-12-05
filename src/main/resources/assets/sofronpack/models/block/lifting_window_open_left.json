@@ -1,0 +1,7 @@
+{
+  "parent": "sofronpack:block/lifting_window_open",
+  "textures": {
+    "panel": "sofronpack:block/lifting_window_left",
+    "particle": "sofronpack:block/lifting_window_left"
+  }
+}

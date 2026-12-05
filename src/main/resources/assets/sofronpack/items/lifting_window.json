@@ -1,1 +1,6 @@
-{"model":{"type":"minecraft:model","model":"sofronpack:block/lifting_window"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sofronpack:block/lifting_window_left"
+  }
+}

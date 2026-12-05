@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/spruce_pressure_plate"
+  "parent": "minecraft:block/spruce_pressure_plate",
+  "textures": {
+    "texture": "sofronpack:block/cypress_planks"
+  }
 }

@@ -1,3 +1,8 @@
 {
-  "parent": "minecraft:block/jungle_stairs_inner"
+  "parent": "minecraft:block/jungle_stairs_inner",
+  "textures": {
+    "bottom": "sofronpack:block/palm_planks",
+    "side": "sofronpack:block/palm_planks",
+    "top": "sofronpack:block/palm_planks"
+  }
 }

@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_pressure_plate_down"
+  "parent": "minecraft:block/jungle_pressure_plate_down",
+  "textures": {
+    "texture": "sofronpack:block/palm_planks"
+  }
 }

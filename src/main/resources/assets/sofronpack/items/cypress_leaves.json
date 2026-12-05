@@ -1,1 +1,12 @@
-{"model":{"type":"minecraft:model","model":"sofronpack:block/cypress_leaves"}}
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "sofronpack:block/cypress_leaves",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -8021684
+      }
+    ]
+  }
+}

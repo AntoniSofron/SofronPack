@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_hanging_sign_rot_1"
+  "parent": "minecraft:block/jungle_hanging_sign_rot_1",
+  "textures": {
+    "particle": "sofronpack:block/stripped_palm_log"
+  }
 }

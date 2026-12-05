@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/jungle_fence_gate_wall"
+  "parent": "minecraft:block/jungle_fence_gate_wall",
+  "textures": {
+    "texture": "sofronpack:block/palm_planks"
+  }
 }

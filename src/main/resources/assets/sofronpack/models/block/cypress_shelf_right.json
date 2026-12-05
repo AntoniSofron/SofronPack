@@ -1,3 +1,6 @@
 {
-  "parent": "minecraft:block/spruce_shelf_right"
+  "parent": "minecraft:block/spruce_shelf_right",
+  "textures": {
+    "particle": "sofronpack:block/stripped_cypress_log"
+  }
 }

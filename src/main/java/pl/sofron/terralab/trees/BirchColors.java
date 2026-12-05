@@ -43,6 +43,14 @@ public final class BirchColors implements ClientModInitializer {
             var p = palette(biome);
             return p == null ? BiomePalette.DEFAULT_PINE : p.pine();
         });
+        var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        register(blocks.getValue(net.minecraft.resources.Identifier.parse("sofronpack:cypress_leaves")),
+                0xFF000000 | BiomePalette.DEFAULT_CYPRESS, (biome, x, z) -> {
+                    var p = palette(biome);
+                    return p == null ? BiomePalette.DEFAULT_CYPRESS : p.cypress();
+                });
+        register(blocks.getValue(net.minecraft.resources.Identifier.parse("sofronpack:palm_leaves")),
+                0xFF65A343, (biome, x, z) -> biome.getFoliageColor());
         register(TreeWoodContent.FIR.leaves(), 0xFF000000 | BiomePalette.DEFAULT_FIR, (biome, x, z) -> {
             var p = palette(biome);
             return p == null ? BiomePalette.DEFAULT_FIR : p.fir();
