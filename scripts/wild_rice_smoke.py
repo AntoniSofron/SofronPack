@@ -197,12 +197,16 @@ def check_garden():
         expect(f"block 40 270 40 sofronpack:{panel}[west=true,east=false]")
         rcon("setblock 39 270 40 minecraft:air")
     for tree, soil in (("palm", "grass_block"), ("cypress", "grass_block"), ("palm", "sand")):
-        rcon("fill 32 270 32 47 290 47 minecraft:air")
+        rcon("fill 32 270 32 47 295 47 minecraft:air")
         rcon("setblock 40 269 40 minecraft:stone")
         rcon(f"setblock 40 270 40 minecraft:{soil}")
         rcon(f"place feature sofronpack:{tree} 40 271 40")
         expect(f"block 40 271 40 sofronpack:{tree}_log")
-    rcon("fill 32 270 32 47 290 47 minecraft:air")
+        if tree == "cypress":
+            expect("block 40 270 40 minecraft:dirt")
+            if "Test passed" not in rcon("execute if block 40 287 40 sofronpack:cypress_log"):
+                expect("block 40 287 40 sofronpack:cypress_leaves[persistent=false]")
+    rcon("fill 32 270 32 47 295 47 minecraft:air")
     rcon("setblock 40 270 40 minecraft:grass_block")
     rcon("place feature sofronpack:lavender 40 271 40")
     expect("block 40 271 40 sofronpack:lavender")

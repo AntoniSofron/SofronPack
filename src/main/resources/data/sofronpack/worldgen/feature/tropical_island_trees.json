@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:random_selector",
+  "default": {
+    "feature": "sofronpack:palm",
+    "placement": []
+  },
+  "features": [
+    {
+      "chance": 0.25,
+      "feature": {
+        "feature": "sofronpack:small_island_jungle_tree",
+        "placement": []
+      }
+    }
+  ]
+}
