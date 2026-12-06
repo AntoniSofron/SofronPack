@@ -1,0 +1,37 @@
+{
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/flowerbed_2",
+	"textures": {
+		"0": "sofronpack:block/clover",
+		"1": "sofronpack:block/clover_stem",
+		"particle": "sofronpack:block/clover"
+	},
+	"elements": [
+		{
+			"from": [0, 1, 8],
+			"to": [8, 1, 16],
+			"faces": {
+				"up": {"uv": [0, 8, 8, 16], "texture": "#0"},
+				"down": {"uv": [0, 16, 8, 8], "texture": "#0"}
+			}
+		},
+		{
+			"from": [3.52548, 0, 12.03589],
+			"to": [3.52548, 1, 13.03589],
+			"rotation": {"angle": -45, "axis": "y", "origin": [3.52548, 0.5, 12.53589]},
+			"faces": {
+				"east": {"uv": [0, 6, 1, 7], "texture": "#1", "tintindex": 1},
+				"west": {"uv": [0, 6, 1, 7], "texture": "#1", "tintindex": 1}
+			}
+		},
+		{
+			"from": [3.02548, 0, 12.53589],
+			"to": [4.02548, 1, 12.53589],
+			"rotation": {"angle": -45, "axis": "y", "origin": [3.52548, 0.5, 12.53589]},
+			"faces": {
+				"north": {"uv": [0, 6, 1, 7], "texture": "#1", "tintindex": 1},
+				"south": {"uv": [0, 6, 1, 7], "texture": "#1", "tintindex": 1}
+			}
+		}
+	]
+}

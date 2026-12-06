@@ -43,6 +43,15 @@ public final class GardenContent {
     public static void register() {
         Registry.register(BuiltInRegistries.FEATURE_TYPE,id("garden_tree"),GardenTree.CODEC);
         for (String name : List.of("cypress","palm")) registerWood(name);
+        Block clover = part("clover", Blocks.PINK_PETALS, p -> new FlowerBedBlock(p, 3));
+        blocks.remove(clover);
+        natural.add(clover.asItem());
+        var cloverBiomes = Set.of("minecraft:meadow", "minecraft:plains", "minecraft:sunflower_plains",
+                "minecraft:flower_forest", "minecraft:forest", "minecraft:swamp", "sofronpack:rainforest");
+        net.fabricmc.fabric.api.biome.v1.BiomeModifications.addFeature(
+                context -> cloverBiomes.contains(context.getBiomeKey().identifier().toString()),
+                net.minecraft.world.level.levelgen.GenerationStep.Decoration.VEGETAL_DECORATION,
+                ResourceKey.create(Registries.PLACED_FEATURE, id("clover")));
         part("lavender",Blocks.ALLIUM,p -> new FlowerBlock(MobEffects.REGENERATION,3,p));
         part("tatami", Blocks.OAK_PLANKS, TatamiBlock::new);
         for (String panel : List.of("washi_panel", "washi_lattice_panel"))

@@ -216,6 +216,9 @@ def check_garden():
     rcon("setblock 40 270 40 minecraft:grass_block")
     rcon("place feature sofronpack:lavender 40 271 40")
     expect("block 40 271 40 sofronpack:lavender")
+    rcon("setblock 40 271 40 minecraft:air")
+    rcon("place feature sofronpack:clover 40 271 40")
+    expect("block 40 271 40 sofronpack:clover")
 
 def check_mill():
     pos = "34 260 34"
