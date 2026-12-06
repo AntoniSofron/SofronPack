@@ -26,7 +26,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
     private void sofron$lowerPlant(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
                                    net.minecraft.world.level.block.state.BlockState plant, net.minecraft.core.BlockPos plantPos,
                                    net.minecraft.core.BlockPos origin, CallbackInfo ci) {
-        if (pl.sofron.terralab.soil.SoilGeometry.lowerCrop(plant, level, plantPos)) posOffset.y -= 0.5f;
+        if (pl.sofron.terralab.soil.SoilGeometry.lowerOnSupport(plant, level, plantPos)) posOffset.y -= 0.5f;
     }
 
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;

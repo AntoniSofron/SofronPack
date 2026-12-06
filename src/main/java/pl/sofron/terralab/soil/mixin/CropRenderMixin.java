@@ -14,6 +14,6 @@ abstract class CropRenderMixin {
     @ModifyVariable(method = "tesselateBlock", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private float lowerCrop(float value, BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level,
                             BlockPos pos, BlockState state, BlockStateModel model, long seed) {
-        return SoilGeometry.lowerCrop(state, level, pos) ? value - .5f : value;
+        return SoilGeometry.lowerOnSupport(state, level, pos) ? value - .5f : value;
     }
 }

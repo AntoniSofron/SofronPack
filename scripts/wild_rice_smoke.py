@@ -333,6 +333,18 @@ def check_fountain_stone(x, z):
             raise AssertionError(f"Incorrect fountain floor at row {dz}: {result}")
     print("PASS: all 169 plaza tiles match the original stone pattern after ore generation", flush=True)
 
+def check_slab_torches():
+    for torch in ("torch", "soul_torch", "copper_torch", "redstone_torch"):
+        rcon("setblock 38 264 38 minecraft:stone")
+        rcon(f"setblock 38 265 38 minecraft:{torch}")
+        for slab in ("minecraft:stone_slab[type=bottom]", "minecraft:oak_slab[type=top]",
+                     "sofronpack:grass_block_slab[type=bottom]", "minecraft:stone_slab[type=double]"):
+            rcon(f"setblock 38 264 38 {slab}")
+            expect(f"block 38 264 38 {slab}")
+            expect(f"block 38 265 38 minecraft:{torch}")
+        rcon("setblock 38 264 38 minecraft:air")
+        expect("block 38 265 38 minecraft:air")
+
 def check_plains_village():
     import tempfile
     with tempfile.TemporaryDirectory() as classes:
@@ -425,6 +437,7 @@ def main():
             rcon("place feature sofronpack:swamp_wild_rice 40 260 42")
             expect("block 40 260 42 sofronpack:wild_rice_crop[half=lower,age=7]")
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
+            check_slab_torches()
             check_terrace_bands()
             check_snowy_taiga_trees()
             check_garden()

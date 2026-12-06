@@ -11,6 +11,7 @@
     "SpreadingSoilMixin",
     "FarmlandSoilMixin",
     "CropOutlineMixin",
+    "TorchSupportMixin",
     "CropPlantingMixin",
     "DripstoneSoilMixin",
     "FarmerMixin",
@@ -19,7 +20,8 @@
     "FoodCraftingMixin"
   ],
   "client": [
-    "CropRenderMixin"
+    "CropRenderMixin",
+    "TorchParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

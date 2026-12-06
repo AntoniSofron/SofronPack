@@ -34,7 +34,15 @@ public final class SoilGeometry {
         });
     }
 
-    public static boolean lowerCrop(BlockState crop, BlockGetter level, BlockPos pos) {
+    public static boolean isBottomSlab(BlockState state) {
+        return state.getValueOrElse(SlabBlock.TYPE, null) == SlabType.BOTTOM;
+    }
+
+    public static boolean lowerOnSupport(BlockState crop, BlockGetter level, BlockPos pos) {
+        if (crop.getBlock() instanceof BaseTorchBlock)
+            return !(crop.getBlock() instanceof WallTorchBlock)
+                    && !(crop.getBlock() instanceof RedstoneWallTorchBlock)
+                    && isBottomSlab(level.getBlockState(pos.below()));
         boolean stalk = crop.is(Blocks.CACTUS) || crop.is(Blocks.SUGAR_CANE) || crop.is(Blocks.BAMBOO);
         if (!stalk && !(crop.getBlock() instanceof VegetationBlock) && !crop.is(Blocks.CACTUS_FLOWER)) return false;
         if (crop.is(Blocks.CACTUS_FLOWER) && level.getBlockState(pos.below()).is(Blocks.CACTUS)) {
