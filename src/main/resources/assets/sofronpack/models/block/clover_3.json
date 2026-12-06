@@ -11,8 +11,8 @@
 			"from": [8, 2, 8],
 			"to": [16, 2, 16],
 			"faces": {
-				"up": {"uv": [8, 8, 16, 16], "texture": "#1"},
-				"down": {"uv": [8, 16, 16, 8], "texture": "#1"}
+				"up": {"uv": [8, 8, 16, 16], "texture": "#1", "tintindex": 0},
+				"down": {"uv": [8, 16, 16, 8], "texture": "#1", "tintindex": 0}
 			}
 		},
 		{
