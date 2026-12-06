@@ -35,7 +35,7 @@ public final class SoilGeometry {
     }
 
     public static boolean isBottomSlab(BlockState state) {
-        return state.getValueOrElse(SlabBlock.TYPE, null) == SlabType.BOTTOM;
+        return state.getValueOrElse(SlabBlock.TYPE, SlabType.DOUBLE) == SlabType.BOTTOM;
     }
 
     public static boolean lowerOnSupport(BlockState crop, BlockGetter level, BlockPos pos) {
