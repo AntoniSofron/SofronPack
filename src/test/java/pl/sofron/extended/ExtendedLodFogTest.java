@@ -91,7 +91,7 @@ class ExtendedLodFogTest {
         assertTrue(ExtendedLodFog.opacity(3, 1f, 512) > 0f);
         assertTrue(ExtendedLodFog.opacity(3, 1f, 512) < ExtendedLodFog.opacity(6, 1f, 512));
         assertEquals(.24f, ExtendedLodFog.opacity(6, 0f, 600), 1e-5f);
-        assertEquals(0f, ExtendedLodFog.regularOpacity(6), 1e-5f);
+        assertTrue(ExtendedLodFog.regularOpacity(6) > 0f);
     }
 
     @Test void bonusesAddAndClampToOne() {
@@ -101,11 +101,11 @@ class ExtendedLodFogTest {
         assertEquals(0f, ExtendedLodFog.opacity(0, 0f, 600), 1e-5f);
     }
 
-    @Test void regularDistanceFogBeginsAtEightAndEndsAt128() {
+    @Test void regularDistanceFogBeginsAtFourAndEndsAt128() {
         assertEquals(0f, ExtendedLodFog.regularOpacity(-5), 1e-5f);
         assertEquals(0f, ExtendedLodFog.regularOpacity(0), 1e-5f);
-        assertEquals(0f, ExtendedLodFog.regularOpacity(8), 1e-5f);
-        assertEquals(.5f, ExtendedLodFog.regularOpacity(68), 1e-5f);
+        assertEquals(0f, ExtendedLodFog.regularOpacity(4), 1e-5f);
+        assertEquals(.5f, ExtendedLodFog.regularOpacity(66), 1e-5f);
         assertEquals(1f, ExtendedLodFog.regularOpacity(128), 1e-5f);
         assertEquals(1f, ExtendedLodFog.regularOpacity(160), 1e-5f);
         assertEquals(1f, ExtendedLodFog.regularOpacity(Double.POSITIVE_INFINITY), 1e-5f);
@@ -113,16 +113,16 @@ class ExtendedLodFogTest {
     }
 
     @Test void ordinaryFogGrowsGraduallyWithoutBoundaryJumps() {
-        assertTrue(ExtendedLodFog.regularOpacity(9) > 0f);
-        assertTrue(ExtendedLodFog.regularOpacity(9) < .001f);
-        assertTrue(ExtendedLodFog.regularOpacity(16) < .02f);
+        assertTrue(ExtendedLodFog.regularOpacity(5) > 0f);
+        assertTrue(ExtendedLodFog.regularOpacity(5) < .001f);
+        assertTrue(ExtendedLodFog.regularOpacity(16) < .03f);
         float previous = 0f;
         for (int i = 0; i <= 14000; i++) {
             float current = ExtendedLodFog.regularOpacity(i / 100.0);
             assertTrue(current >= previous - 1e-6f);
             previous = current;
         }
-        for (double cut : new double[]{8, 128})
+        for (double cut : new double[]{4, 128})
             assertEquals(ExtendedLodFog.regularOpacity(cut - .0001),
                          ExtendedLodFog.regularOpacity(cut), 1e-5f);
     }
@@ -133,7 +133,7 @@ class ExtendedLodFogTest {
         float expected = 1f - (1f - volume) * (1f - regular);
         assertEquals(expected, ExtendedLodFog.combinedOpacity(32, 0f, 70), 1e-5f);
         assertTrue(ExtendedLodFog.combinedOpacity(32, 0f, 70) > volume);
-        assertEquals(0f, ExtendedLodFog.combinedOpacity(8, 0f, 70), 1e-5f);
+        assertEquals(0f, ExtendedLodFog.combinedOpacity(4, 0f, 70), 1e-5f);
         assertEquals(1f, ExtendedLodFog.combinedOpacity(128, 0f, 70), 1e-5f);
         assertEquals(1f, ExtendedLodFog.combinedOpacity(128, 1f, 512), 1e-5f);
     }

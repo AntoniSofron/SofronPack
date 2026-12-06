@@ -31,7 +31,7 @@ The archived GLSL interfaces are for older Minecraft/Sodium versions.
 
 The custom Extended World path intentionally remains unchanged.
 It uses FogData start/end to encode the separate user-approved volumetric
-and ordinary (8..128-chunk) fog system. Applying the classic division to those
+and ordinary (4..128-chunk) fog system. Applying the classic division to those
 encoded values would corrupt the volumetric fog and its Y/cloud gradients.
 
 The non-Extended-World terrain, including ordinary Minecraft view distances,
