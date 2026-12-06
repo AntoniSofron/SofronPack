@@ -68,9 +68,9 @@ float sofronExtendedFog(float distanceChunks, float strength) {
 }
 
 // Ordinary, altitude-independent distance haze. Smoothstep grows very slowly
-// immediately beyond 4 chunks and reaches 100% exactly at 128 chunks.
+// immediately beyond 2 chunks and reaches 100% exactly at 128 chunks.
 float sofronRegularDistanceFog(float distanceChunks) {
-    float t = clamp((distanceChunks - 4.0) / 124.0, 0.0, 1.0);
+    float t = clamp((distanceChunks - 2.0) / 126.0, 0.0, 1.0);
     return t * t * (3.0 - 2.0 * t);
 }
 

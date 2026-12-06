@@ -40,7 +40,7 @@ up/down cannot bypass the minimum horizontal radius.
 The altitude bonuses still add to the established weather-dependent
 volumetric curve and clamp to 100%. The existing vertical exponential
 ray-density profile remains. Non-volumetric distance fog stays independent,
-starting gradually at 4 chunks and ending at 128 chunks.
+starting gradually at 2 chunks and ending at 128 chunks.
 
 The opt-in Extended World mixin communicates the weather/cave factor with
 `environmentalEnd = 2048 - 1024 * influence` and the altitude factor via
@@ -51,14 +51,14 @@ loops are required. Non-Extended-World and non-Overworld fog is unaffected.
 ## Ordinary (non-volumetric) distance fog
 
 The opt-in Extended World terrain also adds an independent, ordinary distance
-fog layer. It begins at **4 horizontal chunks (64 blocks)** and reaches
+fog layer. It begins at **2 horizontal chunks (32 blocks)** and reaches
 **100% opacity at 128 horizontal chunks (2048 blocks)**. It is independent of
 weather, camera Y and cloud bands.
 
 The gradual fade uses one smoothstep across the complete distance interval:
 
 ```text
-t = clamp((distanceChunks - 4) / 124, 0, 1)
+t = clamp((distanceChunks - 2) / 126, 0, 1)
 ordinaryFog = t * t * (3 - 2*t)
 ```
 
@@ -66,7 +66,7 @@ Both normal Sodium chunks and distant LOD geometry blend this ordinary layer
 with the unchanged volumetric layer using transmittance composition:
 `combined = 1 - (1 - ordinary) * (1 - volumetric)`.
 
-The transition is deliberately gentle near four chunks, and opacity reaches
+The transition is deliberately gentle near two chunks, and opacity reaches
 100% at exactly 128 chunks. No new vertex data, GPU buffers, uniforms or
 per-frame CPU biome sampling are needed. Outside Extended World, vanilla fog
 behaviour remains unchanged.
@@ -77,4 +77,4 @@ The CPU altitude result is encoded once in `FogData.environmentalStart`,
 then shared by the Sodium and distant LOD shaders. Neither shader samples
 biomes or computes altitude steps in the fragment loop. The volume near fade
 uses a single smoothstep over the 2..6 horizontal chunk interval. The regular
-4..128-chunk fog and the near/far LOD handoff are unmodified.
+2..128-chunk fog and the near/far LOD handoff are unmodified.

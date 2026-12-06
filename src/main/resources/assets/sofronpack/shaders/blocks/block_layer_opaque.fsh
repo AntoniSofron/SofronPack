@@ -111,7 +111,7 @@ vec4 calculateFinalColor(vec4 color) {
 
     // 2048-block far end is the opt-in Extended World fog signature.
     // Keep the existing seven-stop volumetric fog, plus a separate ordinary
-    // horizontal-distance fade from 4 to 128 chunks. Sodium and distant LODs
+    // horizontal-distance fade from 2 to 128 chunks. Sodium and distant LODs
     // call the same compositor so their overlap does not reveal a fog seam.
     if (u_RenderFog.y >= 2047.5) {
         float fog = max(1.0 - factor, sofronCombinedFog(

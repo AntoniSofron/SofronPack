@@ -43,13 +43,13 @@ public final class ExtendedLodFog {
     }
 
     /**
-     * Ordinary, non-volumetric distance fog begins gently at 4 chunks and
+     * Ordinary, non-volumetric distance fog begins gently at 2 chunks and
      * reaches full opacity at 128 chunks, irrespective of the camera altitude.
      * It uses horizontal distance, so looking up/down does not shift the horizon.
      */
     public static float regularOpacity(double chunks) {
         if (!Double.isFinite(chunks)) return chunks > 0 ? 1f : 0f;
-        double t = Math.clamp((chunks - 4.0) / 124.0, 0.0, 1.0);
+        double t = Math.clamp((chunks - 2.0) / 126.0, 0.0, 1.0);
         return (float) (t * t * (3.0 - 2.0 * t));
     }
 

@@ -44,7 +44,17 @@ public final class BirchColors implements ClientModInitializer {
             return p == null ? BiomePalette.DEFAULT_PINE : p.pine();
         });
         var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
-        BlockColorRegistry.register(List.of(BlockTintSources.grass(), BlockTintSources.grass()),
+        BlockTintSource grass = BlockTintSources.grass();
+        BlockTintSource clover = new BlockTintSource() {
+            public int color(BlockState state) {
+                return cloverColor(grass.color(state));
+            }
+
+            public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+                return cloverColor(grass.colorInWorld(state, level, pos));
+            }
+        };
+        BlockColorRegistry.register(List.of(clover, clover),
                 blocks.getValue(net.minecraft.resources.Identifier.parse("sofronpack:clover")));
         register(blocks.getValue(net.minecraft.resources.Identifier.parse("sofronpack:cypress_leaves")),
                 0xFF000000 | BiomePalette.DEFAULT_CYPRESS, (biome, x, z) -> {
@@ -83,6 +93,14 @@ public final class BirchColors implements ClientModInitializer {
         };
         for (Block oak : List.of(Blocks.OAK_LEAVES, Blocks.DARK_OAK_LEAVES))
             register(oak, BlockTintSources.foliage().color(oak.defaultBlockState()), oakColor);
+    }
+
+    private static int cloverColor(int grass) {
+        // Reduce red most and preserve more blue for a subtly cooler green.
+        int red = ((grass >>> 16) & 255) * 84 / 100;
+        int green = ((grass >>> 8) & 255) * 92 / 100;
+        int blue = (grass & 255) * 96 / 100;
+        return (grass & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
 
     private static void register(Block block, int defaultColor, ColorResolver resolver) {
