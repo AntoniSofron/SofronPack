@@ -23,6 +23,7 @@
     "sofronpack:dripstone_block_slab",
     "sofronpack:deepslate_slab",
     "sofronpack:palm_slab",
-    "sofronpack:cypress_slab"
+    "sofronpack:cypress_slab",
+    "sofronpack:redwood_slab"
   ]
 }

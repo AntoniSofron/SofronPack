@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LLL",
+    "   ",
+    "LLL"
+  ],
+  "key": {
+    "L": "sofronpack:stripped_redwood_log"
+  },
+  "result": {
+    "id": "sofronpack:redwood_shelf",
+    "count": 6
+  }
+}

@@ -5,6 +5,7 @@
     "sofronpack:fir_button",
     "sofronpack:chestnut_button",
     "sofronpack:palm_button",
-    "sofronpack:cypress_button"
+    "sofronpack:cypress_button",
+    "sofronpack:redwood_button"
   ]
 }

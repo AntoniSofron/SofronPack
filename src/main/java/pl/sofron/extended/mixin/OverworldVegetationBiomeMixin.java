@@ -21,6 +21,7 @@ abstract class OverworldVegetationBiomeMixin {
 
     @Unique private static final ResourceKey<Biome> FIR_TAIGA = ResourceKey.create(Registries.BIOME, Identifier.parse("sofronpack:old_growth_fir_taiga"));
 
+    @Unique private static final ResourceKey<Biome> REDWOOD = ResourceKey.create(Registries.BIOME, Identifier.parse("sofronpack:redwood_forest"));
     @Unique private static final ResourceKey<Biome> LAVENDER = ResourceKey.create(Registries.BIOME,Identifier.parse("sofronpack:lavender_fields"));
     @Unique private static final ResourceKey<Biome> CYPRESS = ResourceKey.create(Registries.BIOME,Identifier.parse("sofronpack:cypress_hills"));
     @Unique private static final ResourceKey<Biome> ISLAND = ResourceKey.create(Registries.BIOME,Identifier.parse("sofronpack:tropical_island"));
@@ -60,6 +61,7 @@ abstract class OverworldVegetationBiomeMixin {
     @Inject(method = "pickMiddleBiome", at = @At("HEAD"), cancellable = true)
     private void sofronpack$warmBiomes(int temperature, int humidity, Climate.Parameter weirdness,
                                        CallbackInfoReturnable<ResourceKey<Biome>> result) {
+        if (temperature == 1 && humidity == 3 && weirdness.min() >= 0) result.setReturnValue(REDWOOD);
         if (temperature == 2 && humidity == 2 && weirdness.min() >= 0) result.setReturnValue(LAVENDER);
         if (temperature != 3) return;
         if (humidity == 1 && weirdness.min() >= 0) result.setReturnValue(SHRUBLAND);

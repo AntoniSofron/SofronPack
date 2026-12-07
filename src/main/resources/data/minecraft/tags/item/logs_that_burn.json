@@ -23,6 +23,10 @@
     "sofronpack:stripped_palm_log",
     "sofronpack:stripped_cypress_log",
     "sofronpack:stripped_palm_wood",
-    "sofronpack:stripped_cypress_wood"
+    "sofronpack:stripped_cypress_wood",
+    "sofronpack:redwood_log",
+    "sofronpack:redwood_wood",
+    "sofronpack:stripped_redwood_log",
+    "sofronpack:stripped_redwood_wood"
   ]
 }

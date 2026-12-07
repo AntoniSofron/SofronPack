@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C C",
+    "LLL",
+    "LLL"
+  ],
+  "key": {
+    "C": "minecraft:iron_chain",
+    "L": "sofronpack:stripped_redwood_log"
+  },
+  "result": {
+    "id": "sofronpack:redwood_hanging_sign",
+    "count": 6
+  }
+}

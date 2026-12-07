@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/spruce_sign_rot_3",
+  "textures": {
+    "particle": "sofronpack:block/redwood_planks"
+  }
+}

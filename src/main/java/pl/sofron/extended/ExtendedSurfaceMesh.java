@@ -268,6 +268,7 @@ public final class ExtendedSurfaceMesh {
         if (water(name)) return water;
         if (name.contains("leaves")) {
             var palette = pl.sofron.terralab.BiomePalette.fromFoliage(foliage);
+            if (name.startsWith("sofronpack:redwood_leaves")) return foliage & 0xFFFFFF;
             if (name.startsWith("sofronpack:pine_leaves")) return palette == null ? pl.sofron.terralab.BiomePalette.DEFAULT_PINE : palette.pine();
             if (name.startsWith("sofronpack:cypress_leaves")) return palette == null ? pl.sofron.terralab.BiomePalette.DEFAULT_CYPRESS : palette.cypress();
             if (name.startsWith("sofronpack:fir_leaves")) return palette == null ? pl.sofron.terralab.BiomePalette.DEFAULT_FIR : palette.fir();

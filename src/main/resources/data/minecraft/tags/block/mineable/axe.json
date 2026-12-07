@@ -112,6 +112,25 @@
     "sofronpack:palm_wall_hanging_sign",
     "sofronpack:cypress_wall_hanging_sign",
     "sofronpack:tall_palm_door",
-    "sofronpack:tall_cypress_door"
+    "sofronpack:tall_cypress_door",
+    "sofronpack:redwood_log",
+    "sofronpack:redwood_planks",
+    "sofronpack:redwood_door",
+    "sofronpack:redwood_wood",
+    "sofronpack:stripped_redwood_log",
+    "sofronpack:stripped_redwood_wood",
+    "sofronpack:redwood_stairs",
+    "sofronpack:redwood_slab",
+    "sofronpack:redwood_fence",
+    "sofronpack:redwood_fence_gate",
+    "sofronpack:redwood_trapdoor",
+    "sofronpack:redwood_button",
+    "sofronpack:redwood_pressure_plate",
+    "sofronpack:redwood_shelf",
+    "sofronpack:redwood_sign",
+    "sofronpack:redwood_wall_sign",
+    "sofronpack:redwood_hanging_sign",
+    "sofronpack:redwood_wall_hanging_sign",
+    "sofronpack:tall_redwood_door"
   ]
 }

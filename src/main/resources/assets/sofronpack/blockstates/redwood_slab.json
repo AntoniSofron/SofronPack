@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "sofronpack:block/redwood_slab"
+    },
+    "type=double": {
+      "model": "sofronpack:block/redwood_planks"
+    },
+    "type=top": {
+      "model": "sofronpack:block/redwood_slab_top"
+    }
+  }
+}

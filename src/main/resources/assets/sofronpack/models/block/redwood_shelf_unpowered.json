@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/spruce_shelf_unpowered",
+  "textures": {
+    "particle": "sofronpack:block/stripped_redwood_log"
+  }
+}

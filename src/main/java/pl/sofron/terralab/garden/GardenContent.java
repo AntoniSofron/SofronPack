@@ -42,7 +42,7 @@ public final class GardenContent {
     }
     public static void register() {
         Registry.register(BuiltInRegistries.FEATURE_TYPE,id("garden_tree"),GardenTree.CODEC);
-        for (String name : List.of("cypress","palm")) registerWood(name);
+        for (String name : List.of("cypress","palm","redwood")) registerWood(name);
         Block clover = part("clover", Blocks.PINK_PETALS, p -> new FlowerBedBlock(p, 3));
         blocks.remove(clover);
         natural.add(clover.asItem());

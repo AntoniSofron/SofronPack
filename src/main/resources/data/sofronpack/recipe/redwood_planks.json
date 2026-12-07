@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "#sofronpack:redwood_logs"
+  ],
+  "result": {
+    "id": "sofronpack:redwood_planks",
+    "count": 4
+  }
+}

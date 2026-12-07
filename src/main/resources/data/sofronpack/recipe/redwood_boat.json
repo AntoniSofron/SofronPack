@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "# #",
+    "###"
+  ],
+  "key": {
+    "#": "sofronpack:redwood_planks"
+  },
+  "result": {
+    "id": "sofronpack:redwood_boat"
+  }
+}

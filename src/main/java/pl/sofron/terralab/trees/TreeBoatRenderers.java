@@ -17,6 +17,8 @@ public final class TreeBoatRenderers {
         EntityRendererRegistry.register(TreeBoats.PALM.boat(), ctx -> new BoatRenderer(ctx, ModelLayers.JUNGLE_BOAT));
         EntityRendererRegistry.register(TreeBoats.PALM.chestBoat(), ctx -> new BoatRenderer(ctx, ModelLayers.JUNGLE_CHEST_BOAT));
         EntityRendererRegistry.register(TreeBoats.CYPRESS.boat(), ctx -> new BoatRenderer(ctx, ModelLayers.SPRUCE_BOAT));
+        EntityRendererRegistry.register(TreeBoats.REDWOOD.boat(), ctx -> new BoatRenderer(ctx, ModelLayers.SPRUCE_BOAT));
         EntityRendererRegistry.register(TreeBoats.CYPRESS.chestBoat(), ctx -> new BoatRenderer(ctx, ModelLayers.SPRUCE_CHEST_BOAT));
+        EntityRendererRegistry.register(TreeBoats.REDWOOD.chestBoat(), ctx -> new BoatRenderer(ctx, ModelLayers.SPRUCE_CHEST_BOAT));
     }
 }

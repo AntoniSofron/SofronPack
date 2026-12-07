@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/spruce_fence_post",
+  "textures": {
+    "texture": "sofronpack:block/redwood_planks"
+  }
+}

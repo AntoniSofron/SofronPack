@@ -5,6 +5,7 @@
     "sofronpack:fir_trapdoor",
     "sofronpack:chestnut_trapdoor",
     "sofronpack:palm_trapdoor",
-    "sofronpack:cypress_trapdoor"
+    "sofronpack:cypress_trapdoor",
+    "sofronpack:redwood_trapdoor"
   ]
 }

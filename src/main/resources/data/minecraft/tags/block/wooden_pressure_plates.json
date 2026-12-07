@@ -5,6 +5,7 @@
     "sofronpack:fir_pressure_plate",
     "sofronpack:chestnut_pressure_plate",
     "sofronpack:palm_pressure_plate",
-    "sofronpack:cypress_pressure_plate"
+    "sofronpack:cypress_pressure_plate",
+    "sofronpack:redwood_pressure_plate"
   ]
 }

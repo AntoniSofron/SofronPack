@@ -5,6 +5,7 @@
     "sofronpack:fir_leaves",
     "sofronpack:chestnut_leaves",
     "sofronpack:palm_leaves",
-    "sofronpack:cypress_leaves"
+    "sofronpack:cypress_leaves",
+    "sofronpack:redwood_leaves"
   ]
 }

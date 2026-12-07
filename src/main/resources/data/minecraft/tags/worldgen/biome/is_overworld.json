@@ -1,1 +1,12 @@
-{"replace":false,"values":["sofronpack:shrubland","sofronpack:rainforest","sofronpack:old_growth_fir_taiga","sofronpack:lavender_fields","sofronpack:tropical_island","sofronpack:cypress_hills"]}
+{
+  "replace": false,
+  "values": [
+    "sofronpack:shrubland",
+    "sofronpack:rainforest",
+    "sofronpack:old_growth_fir_taiga",
+    "sofronpack:lavender_fields",
+    "sofronpack:tropical_island",
+    "sofronpack:cypress_hills",
+    "sofronpack:redwood_forest"
+  ]
+}

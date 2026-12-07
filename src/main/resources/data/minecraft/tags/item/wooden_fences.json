@@ -5,6 +5,7 @@
     "sofronpack:fir_fence",
     "sofronpack:chestnut_fence",
     "sofronpack:palm_fence",
-    "sofronpack:cypress_fence"
+    "sofronpack:cypress_fence",
+    "sofronpack:redwood_fence"
   ]
 }

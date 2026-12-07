@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PPP",
+    " S "
+  ],
+  "key": {
+    "P": "sofronpack:redwood_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "sofronpack:redwood_sign",
+    "count": 3
+  }
+}

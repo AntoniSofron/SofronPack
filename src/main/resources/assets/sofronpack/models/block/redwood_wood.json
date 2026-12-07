@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/spruce_wood",
+  "textures": {
+    "end": "sofronpack:block/redwood_log",
+    "side": "sofronpack:block/redwood_log"
+  }
+}

@@ -5,6 +5,7 @@
     "sofronpack:fir_sign",
     "sofronpack:chestnut_sign",
     "sofronpack:palm_sign",
-    "sofronpack:cypress_sign"
+    "sofronpack:cypress_sign",
+    "sofronpack:redwood_sign"
   ]
 }

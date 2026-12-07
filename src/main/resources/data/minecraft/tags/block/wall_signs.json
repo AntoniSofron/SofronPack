@@ -5,6 +5,7 @@
     "sofronpack:fir_wall_sign",
     "sofronpack:chestnut_wall_sign",
     "sofronpack:palm_wall_sign",
-    "sofronpack:cypress_wall_sign"
+    "sofronpack:cypress_wall_sign",
+    "sofronpack:redwood_wall_sign"
   ]
 }

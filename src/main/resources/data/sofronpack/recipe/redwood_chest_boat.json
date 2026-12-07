@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "sofronpack:redwood_boat",
+    "minecraft:chest"
+  ],
+  "result": {
+    "id": "sofronpack:redwood_chest_boat"
+  }
+}

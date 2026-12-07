@@ -7,6 +7,8 @@
     "sofronpack:palm_door",
     "sofronpack:cypress_door",
     "sofronpack:tall_palm_door",
-    "sofronpack:tall_cypress_door"
+    "sofronpack:tall_cypress_door",
+    "sofronpack:redwood_door",
+    "sofronpack:tall_redwood_door"
   ]
 }

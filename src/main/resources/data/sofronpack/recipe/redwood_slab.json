@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": "sofronpack:redwood_planks"
+  },
+  "result": {
+    "id": "sofronpack:redwood_slab",
+    "count": 6
+  }
+}

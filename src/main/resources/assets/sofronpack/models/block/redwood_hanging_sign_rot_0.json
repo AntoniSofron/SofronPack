@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/spruce_hanging_sign_rot_0",
+  "textures": {
+    "particle": "sofronpack:block/stripped_redwood_log"
+  }
+}

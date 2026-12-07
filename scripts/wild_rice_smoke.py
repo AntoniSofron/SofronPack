@@ -202,6 +202,12 @@ def check_garden():
         rcon("place feature sofronpack:tropical_island_trees 40 271 40")
     expect("block 40 270 40 sofronpack:palm_leaves")
     expect("block 40 271 40 minecraft:air")
+    rcon("fill 32 270 32 47 312 47 minecraft:air")
+    rcon("fill 38 270 38 43 270 43 minecraft:grass_block")
+    rcon("place feature sofronpack:redwood 40 271 40")
+    expect("block 40 271 40 sofronpack:redwood_log")
+    expect("block 41 282 41 sofronpack:redwood_log")
+    rcon("fill 32 270 32 47 312 47 minecraft:air")
     for tree, soil in (("palm", "grass_block"), ("cypress", "grass_block"), ("palm", "sand")):
         rcon("fill 32 270 32 47 295 47 minecraft:air")
         rcon("setblock 40 269 40 minecraft:stone")
@@ -406,7 +412,7 @@ def main():
         thread.start()
         try:
             wait_ready(process, lines, timeout=300)
-            for biome in ("shrubland", "rainforest", "tropical_island"):
+            for biome in ("shrubland", "rainforest", "tropical_island", "redwood_forest"):
                 result = rcon(f"locate biome sofronpack:{biome}")
                 if "blocks away" not in result:
                     raise AssertionError(f"Could not locate {biome}: {result}")
