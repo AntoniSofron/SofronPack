@@ -20,7 +20,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.5.0'
+          gradle-version: '9.8.0'
       - name: Measure both revisions on the same loopback interface
         run: |
           for ref in cd5c1aff4198fb7be2cd0f58e0bf0c405b8e9838 "$GITHUB_SHA"; do

@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$version = "9.5.0"
+$version = "9.8.0"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $root
 $toolDir = Join-Path $root ".build-tools"

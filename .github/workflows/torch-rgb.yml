@@ -19,7 +19,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.5.0'
+          gradle-version: '9.8.0'
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq imagemagick xvfb mesa-vulkan-drivers libvulkan1 python3-pil
