@@ -87,7 +87,7 @@ def main():
         "motd=Terra Lab runtime worldgen test\n", encoding="utf-8"
     )
     lines = []
-    print("Starting Minecraft 26.3 Fabric server...", flush=True)
+    print("Starting Minecraft 26.4 Fabric server...", flush=True)
     with LOG.open("w", encoding="utf-8") as logfile:
         proc = subprocess.Popen(
             ["gradle", "--no-daemon", "--console=plain", "runServer"],

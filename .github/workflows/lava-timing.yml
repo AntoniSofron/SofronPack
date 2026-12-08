@@ -43,7 +43,7 @@ jobs:
             fi
             mkdir -p "$work"/{run/{mods,config,saves},src/main/java/pl/sofron/smoke}
             cp -a run/sofronpack-wild-rice-smoke "$work/run/saves/Lake"
-            cp libs/sodium*.jar "$work/run/mods/"
+            cp "$work"/libs/sodium*.jar "$work/run/mods/"
             cp /tmp/LavaFrames.java "$work/src/main/java/pl/sofron/smoke/"
             sed -i '/var camera =/i\        pl.sofron.smoke.LavaFrames.frame(mc);' "$work/src/main/java/pl/sofron/light/mixin/MinecraftFramePrepareMixin.java"
             echo '{"enabled":false}' > "$work/run/config/sofronpack-extended-world.json"

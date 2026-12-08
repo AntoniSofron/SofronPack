@@ -1,6 +1,6 @@
 {
   "version": "design-v1",
-  "minecraft": "26.3",
+  "minecraft": "26.4",
   "categories": [
     {
       "id": "vision",
@@ -1152,7 +1152,7 @@
       "category": "engineering",
       "key": "worldHeight",
       "label": "Górna granica świata",
-      "desc": "Minecraft 26.3 — dodatkowa wysokość wymaga ostrożnej zmiany wymiaru.",
+      "desc": "Minecraft 26.4 — dodatkowa wysokość wymaga ostrożnej zmiany wymiaru.",
       "type": "choice",
       "options": [
         [
@@ -1204,11 +1204,11 @@
       "type": "choice",
       "options": [
         [
-          "fabric26.3",
-          "Fabric / Minecraft 26.3"
+          "fabric26.4",
+          "Fabric / Minecraft 26.4"
         ]
       ],
-      "default": "fabric26.3"
+      "default": "fabric26.4"
     },
     {
       "category": "engineering",

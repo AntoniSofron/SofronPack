@@ -36,14 +36,14 @@ jobs:
           vulkaninfo --summary > vulkan-device.txt 2>&1 || true
           head -n 70 vulkan-device.txt || true
           mkdir -p run/mods run/saves run/config
-          cp libs/sodium-fabric-0.9.2+mc26.3.jar run/mods/
+          cp libs/sodium-fabric-0.9.4+mc26.4.jar run/mods/
           python3 scripts/wild_rice_smoke.py
           cp -a run/sofronpack-wild-rice-smoke run/saves/SofronVulkanSmoke
           printf '{"enabled":true}\n' > run/config/sofronpack-extended-world.json
           printf 'preferredGraphicsBackend:"${{ matrix.backend }}"\nrenderDistance:6\nsimulationDistance:4\n' >> run/options.txt
       - name: Boot real world with ${{ matrix.backend }} explicitly selected
         run: |
-          # Minecraft 26.3 uses SDL3. Xvfb/llvmpipe may not expose the sRGB
+          # Minecraft 26.4 uses SDL3. Xvfb/llvmpipe may not expose the sRGB
           # GLX framebuffer requested by the game. Ask SDL3 to select EGL
           # on OpenGL runs; never accept a silent Vulkan fallback as success.
           if [ "${{ matrix.backend }}" = "opengl" ]; then

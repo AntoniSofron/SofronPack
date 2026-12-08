@@ -395,7 +395,7 @@ def main():
         encoding="utf-8",
     )
     lines = []
-    print("Launching Fabric 26.3 for wild rice smoke...", flush=True)
+    print("Launching Fabric 26.4 for wild rice smoke...", flush=True)
     with LOG.open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
             ["gradle", "--no-daemon", "--console=plain", "runServer"],

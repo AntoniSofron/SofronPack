@@ -7,7 +7,7 @@ settings = Path("config/approved-worldgen-spec.json")
 assert settings.exists(), "Approved settings not committed"
 cfg = json.loads(settings.read_text(encoding="utf-8"))
 catalog = json.loads(Path("design/catalog.json").read_text(encoding="utf-8"))
-assert cfg["schema"] == "sofron-terra-lab-v1" and cfg["minecraft"] == "26.3"
+assert cfg["schema"] == "sofron-terra-lab-v1" and cfg["minecraft"] == "26.4"
 assert cfg["requirements"] == {
     "vanillaBiomesOnly": True, "vanillaStructuresOnly": True,
     "noLegacyCode": True, "previewsAreIllustrative": True,

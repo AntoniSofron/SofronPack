@@ -8,7 +8,7 @@ tasks.register("syncApprovedTerrain") {
     doLast {
         def parser = new JsonSlurper()
         def root = parser.parse(file("config/approved-worldgen-spec.json"))
-        if (root.schema != "sofron-terra-lab-v1" || root.minecraft != "26.3") {
+        if (root.schema != "sofron-terra-lab-v1" || root.minecraft != "26.4") {
             throw new GradleException("Unsupported approved configuration")
         }
         def p = root.parameters

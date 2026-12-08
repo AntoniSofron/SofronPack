@@ -4,7 +4,7 @@ from pathlib import Path
 
 d=json.loads(Path("design/catalog.json").read_text(encoding="utf-8"))
 qs=d["questions"]
-assert d["minecraft"]=="26.3"
+assert d["minecraft"]=="26.4"
 assert len(qs)==84 and len(d["categories"])==11
 assert "audit" not in d and all("refs" not in q for q in qs)
 keys=[q["key"] for q in qs]

@@ -1,6 +1,6 @@
 {
   "schema": "sofron-terra-lab-v1",
-  "minecraft": "26.3",
+  "minecraft": "26.4",
   "loader": "fabric",
   "target": "clean-room",
   "referenceInterpretation": "schematic; no copied source",
@@ -91,7 +91,7 @@
     "seaLevel": 63,
     "worldHeight": "512",
     "performanceProfile": "quality",
-    "compatibility": "fabric26.3",
+    "compatibility": "fabric26.4",
     "villagesTerrainAware": true,
     "multiSeedTests": true,
     "lodCompatible": true
