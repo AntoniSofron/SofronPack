@@ -30,7 +30,7 @@ public abstract class ExtendedWorldFogMixin {
     // Sodium snapshots these fields at RETURN with the default injection order (1000).
     @Inject(method = "setupFog", at = @At("RETURN"), order = 900)
     private void sofron$extendTerrainFog(Camera camera, int renderDistanceInChunks,
-            DeltaTracker deltaTracker, float darkenWorldAmount, ClientLevel level,
+            DeltaTracker deltaTracker, float darkenWorldAmount, ClientLevel level, boolean shouldCreateBossFog,
             CallbackInfoReturnable<FogData> cir) {
         FogData fog = cir.getReturnValue();
         if (fog == null) return;
