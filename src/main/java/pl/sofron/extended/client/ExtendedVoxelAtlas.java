@@ -2,7 +2,7 @@ package pl.sofron.extended.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -158,8 +158,7 @@ public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialRes
                 String spriteName = water ? "minecraft:block/water_still" :
                         baseName.equals("minecraft:lava") ? "minecraft:block/lava_still" : null;
                 if (spriteName != null) {
-                    var texture = (TextureAtlas)Minecraft.getInstance().getTextureManager()
-                            .getTexture(Identifier.parse("minecraft:textures/atlas/blocks.png"));
+                    var texture = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
                     TextureAtlasSprite sprite = texture.getSprite(Identifier.parse(spriteName));
                     if (sprite != null) {
                         int tint = water ? -1 : 0xffffff;
