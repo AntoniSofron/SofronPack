@@ -22,8 +22,7 @@ abstract class CropPlantingMixin {
         BlockState plant = (BlockState)(Object)this;
         if (!cir.getReturnValueZ()) {
             if ((plant.is(Blocks.LEAF_LITTER) || plant.getBlock() instanceof MushroomBlock)
-                    && level.getBlockState(pos.below()).getBlock() instanceof SlabBlock
-                    && (plant.is(Blocks.LEAF_LITTER) || level.getRawBrightness(pos, 0) < 13))
+                    && level.getBlockState(pos.below()).getBlock() instanceof SlabBlock)
                 cir.setReturnValue(true);
             return;
         }

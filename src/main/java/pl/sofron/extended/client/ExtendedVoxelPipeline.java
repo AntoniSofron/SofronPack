@@ -28,6 +28,7 @@ public final class ExtendedVoxelPipeline {
                     .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
                     .withLocation(Identifier.parse("sofronpack:pipeline/extended_voxel_terrain"))
                     .withVertexBinding(0, QUAD_INSTANCE)
+                    .withPrimitiveTopology(com.mojang.renderpearl.api.pipeline.PrimitiveTopology.TRIANGLES)
                     .withVertexShader(Identifier.parse("minecraft:core/sofronpack/extended_voxel"))
                     .withFragmentShader(Identifier.parse("minecraft:core/sofronpack/extended_voxel"))
                     .withBindGroupLayout(BindGroupLayouts.FOG)
