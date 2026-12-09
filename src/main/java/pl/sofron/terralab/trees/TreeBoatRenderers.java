@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.BoatRenderer;
 
 public final class TreeBoatRenderers {
-    private static <T extends Entity> void register(EntityType<T> type, EntityRendererProvider<T> renderer) {
+    private static <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> renderer) {
         Registry.register(BuiltInClientRegistries.ENTITY_RENDERER, BuiltInRegistries.ENTITY_TYPE.getKey(type), renderer);
     }
 

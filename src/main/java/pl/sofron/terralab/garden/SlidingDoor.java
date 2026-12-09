@@ -10,7 +10,7 @@ import net.minecraft.world.phys.shapes.*;
 final class SlidingDoor extends DoorBlock {
     private static final BlockSetType WASHI = new BlockSetType(true, true, true,
             BlockSetType.PressurePlateSensitivity.EVERYTHING, net.minecraft.world.level.block.sounds.BlockSoundSets.WOOL,
-            net.minecraft.sounds.SoundEvents.WOOL_PLACE, net.minecraft.sounds.SoundEvents.WOOL_HIT,
+            net.minecraft.sounds.SoundEvents.WOOL.placeSound().orElseThrow().value(), net.minecraft.sounds.SoundEvents.WOOL.hitSound().orElseThrow().value(),
             BlockSetType.DEFAULT_WOOD.trapdoorClose(), BlockSetType.DEFAULT_WOOD.trapdoorOpen(),
             BlockSetType.DEFAULT_WOOD.pressurePlateClickOff(), BlockSetType.DEFAULT_WOOD.pressurePlateClickOn(),
             BlockSetType.DEFAULT_WOOD.buttonClickOff(), BlockSetType.DEFAULT_WOOD.buttonClickOn());

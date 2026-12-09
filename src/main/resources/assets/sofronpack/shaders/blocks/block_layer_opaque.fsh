@@ -89,6 +89,35 @@ vec4 spl_evalDynamicSurface(vec3 cameraRelativePos, vec3 dx, vec3 dy) {
     vec4 interp=mix(mix(v00,v10,t[a]),mix(v01,v11,t[a]),t[b]);
     return clamp(interp,0.0,1.0);
 }
+#ifdef IMPROVED_FOG
+uniform sampler2D SkySampler;
+#endif
+
+#ifdef CLOUDS_IN_FOG
+uniform sampler2D CloudsSampler;
+uniform sampler2D CloudsDepthSampler;
+#endif
+
+#ifdef CHECK_WATER_MASK
+uniform sampler2D WaterMaskSampler;
+#endif
+
+const float ENVIRONMENTAL_BACKGROUND_BLEND_START = 0.9;
+
+#ifdef IMPROVED_FOG
+vec3 sampleBackgroundColor(ivec2 pixelCoords) {
+    vec3 skyColor = texelFetch(SkySampler, pixelCoords, 0).rgb;
+    #ifdef CLOUDS_IN_FOG
+    vec4 cloudColor = texelFetch(CloudsSampler, pixelCoords, 0);
+    float cloudDepth = texelFetch(CloudsDepthSampler, pixelCoords, 0).r;
+    float cloudsBehind = step(cloudDepth, gl_FragCoord.z);
+    return mix(skyColor, cloudColor.rgb / (cloudColor.a > 0.0 ? cloudColor.a : 1.0), cloudColor.a * cloudsBehind);
+    #else
+    return skyColor;
+    #endif
+}
+#endif
+
 uniform sampler2D u_BlockTex; // The block texture
 
 #ifndef OIT_ALPHA_ONLY
@@ -107,6 +136,19 @@ vec4 calculateFinalColor(vec4 color) {
     float factor = 1.0;
     #else
     float factor = fadeFactor;
+    #endif
+
+    #ifdef IMPROVED_FOG
+    float backgroundBlend = max(smoothstep(ENVIRONMENTAL_BACKGROUND_BLEND_START, 1.0,
+            linear_fog_value(v_FragDistance.y, u_EnvironmentFog.x, u_EnvironmentFog.y)),
+            linear_fog_value(v_FragDistance.x, u_RenderFog.x, u_RenderFog.y));
+    if (backgroundBlend > 0.0) {
+        vec3 background = sampleBackgroundColor(ivec2(gl_FragCoord.xy));
+        #ifdef OIT_ACCUMULATE
+        background *= color.a;
+        #endif
+        fogColor.rgb = mix(fogColor.rgb, background, backgroundBlend);
+    }
     #endif
 
     // 2048-block far end is the opt-in Extended World fog signature.
@@ -192,6 +234,9 @@ vec4 sampleRGSS(sampler2D source, vec2 uv, vec2 pixelSize) {
 }
 
 void main() {
+#ifdef CHECK_WATER_MASK
+    if (gl_FragCoord.z <= texelFetch(WaterMaskSampler, ivec2(gl_FragCoord.xy), 0).r) discard;
+#endif
 #if !defined(OIT_ALPHA_ONLY) && !defined(SOFRON_STATIONARY_ONLY)
     vec3 surfaceDx = dFdx(spl_SurfaceCameraPos);
     vec3 surfaceDy = dFdy(spl_SurfaceCameraPos);

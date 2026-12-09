@@ -52,7 +52,6 @@ with zipfile.ZipFile(jar) as z:
         "pl/sofron/optimization/mixin/SofronFastGuiNodeMixin.class",
         "pl/sofron/optimization/mixin/SofronFastGlyphConsumerMixin.class",
         "pl/sofron/optimization/mixin/SofronGlPassFramebufferMixin.class",
-        "pl/sofron/optimization/mixin/SofronGlSurfacePresentMixin.class",
         "pl/sofron/optimization/mixin/SofronFastElytraMixin.class",
         "pl/sofron/optimization/mixin/SofronBackgroundFramerateMixin.class",
         "META-INF/LICENSE",

@@ -9,10 +9,9 @@
 layout(location = 0) out vec4 v_Color;
 layout(location = 1) out vec2 v_TexCoord;
 
-#ifdef USE_FOG
 layout(location = 2) out vec2 v_FragDistance;
 layout(location = 3) out float fadeFactor;
-#endif
+
 
 layout(location = 4) out vec3 spl_SurfaceCameraPos;
 layout(location = 5) out float spl_Sunlit;
@@ -195,7 +194,7 @@ void main() {
     if (spl_OreLight == 0 && (_material_params & 16u) != 0u) spl_OreLight = 2;
 
     // Transform the chunk-local vertex position into world model space
-    vec3 translation = u_RegionOffset + _get_draw_translation(_draw_id);
+    vec3 translation = (u_RegionOffset + _get_draw_translation(_draw_id)) - u_CameraOffset;
     vec3 position = _vert_position + translation;
     if ((_material_params & 128u) != 0u) {
         vec2 low = vec2((uvec2(_material_params) >> uvec2(3u, 5u)) & 3u);
@@ -208,7 +207,6 @@ void main() {
         spl_OreLight = 2; // Ordinary leaf detail: skip the emissive sentinel.
     }
     spl_SurfaceCameraPos = position;
-#ifdef USE_FOG
     v_FragDistance = getFragDistance(position);
 
     int chunkId = int(_draw_id);
@@ -217,7 +215,7 @@ void main() {
     float elapsed = float(fadeTime);
     float fade = clamp(float(u_CurrentTime - chunkFade) * u_FadePeriodInv, 0.0, 1.0);
     fadeFactor = (chunkFade < 0) ? 1.0 : fade;
-#endif
+
 
     // Transform the vertex position into model-view-projection space
     gl_Position = u_ProjectionMatrix * u_ModelViewMatrix * vec4(position, 1.0);
