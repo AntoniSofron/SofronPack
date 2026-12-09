@@ -8,7 +8,7 @@ import java.util.concurrent.Executors;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -67,7 +67,7 @@ public final class ExtendedTerrainPreview {
         final ConcurrentHashMap<Long, Tile> tiles = new ConcurrentHashMap<>();
         final ConcurrentLinkedQueue<Long> changes = new ConcurrentLinkedQueue<>();
         final LinkedHashMap<Long, Sample> samples = new LinkedHashMap<>(2048, .75f, true);
-        BiomeResolver biomes;
+        NoiseBiomeResolver biomes;
         volatile long center = Long.MIN_VALUE;
         volatile long completedCenter = Long.MIN_VALUE;
         volatile boolean running, failed;
@@ -82,7 +82,7 @@ public final class ExtendedTerrainPreview {
             long key = ExtendedVoxelStore.pack(x, z);
             Sample result = samples.get(key);
             if (result != null) return result;
-            int h = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
+            int h = generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
             var biome = biomes.getNoiseBiome(x >> 2, h >> 2, z >> 2).value();
             float temp = biome.getBaseTemperature();
             int material = temp < .15f ? 3 : temp >= 1.5f || Math.abs(h - generator.getSeaLevel()) <= 1 ? 2 : 1;

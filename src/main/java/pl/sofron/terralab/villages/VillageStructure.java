@@ -32,7 +32,7 @@ public final class VillageStructure extends Structure {
         ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> {
             if (!generated) return;
             for (var start : chunk.getAllStarts().values()) {
-                if (!(start.getStructure() instanceof VillageStructure) || !start.isValid()) continue;
+                if (!(start.getStructure() instanceof VillageStructure) || start.getPieces().isEmpty()) continue;
                 int x=chunk.getPos().getMiddleBlockX(), z=chunk.getPos().getMiddleBlockZ();
                 for (var piece : start.getPieces()) {
                     var box=piece.getBoundingBox();

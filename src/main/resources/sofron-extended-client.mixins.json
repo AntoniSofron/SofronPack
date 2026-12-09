@@ -9,7 +9,7 @@
     "ExtendedVoxelPipelineMixin",
     "ExtendedWorldFogMixin",
     "ExtendedFogCullingMixin",
-    "BiomeZoomSeedAccessor",
+
     "ClientLodEditMixin",
     "SofronMinimalDebugOverlayMixin",
     "SnowLeafSliceMixin",

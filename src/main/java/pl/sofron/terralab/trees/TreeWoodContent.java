@@ -60,7 +60,7 @@ public final class TreeWoodContent {
         return b;
     }
     private static Family create(String n, boolean pine) {
-        BlockSetType set = pine ? BlockSetType.SPRUCE : BlockSetType.OAK;
+        BlockSetType set = BlockSetType.DEFAULT_WOOD;
         WoodType type = pine ? WoodType.SPRUCE : WoodType.OAK;
         Block log = part(n+"_log", pine?Blocks.SPRUCE_LOG:Blocks.OAK_LOG, RotatedPillarBlock::new, BUILDING, 5, 5);
         Block wood = part(n+"_wood", pine?Blocks.SPRUCE_WOOD:Blocks.OAK_WOOD, RotatedPillarBlock::new, BUILDING, 5, 5);
@@ -70,13 +70,13 @@ public final class TreeWoodContent {
         BlockTransformerHelper.registerStripping(wood, strippedWood.defaultBlockState());
         Block planks = part(n+"_planks", Blocks.OAK_PLANKS, Block::new, BUILDING, 5, 20);
         Block leaves = part(n+"_leaves", pine?Blocks.SPRUCE_LEAVES:Blocks.OAK_LEAVES,
-                p -> pine ? new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(), p)
+                p -> pine ? new LeavesBlock(java.util.Optional.empty(), p)
                           : new TintedParticleLeavesBlock(0.01F, p), NATURAL, 30, 60);
         WeightedList<ResourceKey<Feature>> normal = pine ? WeightedList.of(feature(n+"_tree"))
                 : WeightedList.<ResourceKey<Feature>>builder().add(feature(n+"_tree"), 4).add(feature("fancy_"+n+"_tree"), 1).build();
         WeightedList<ResourceKey<Feature>> mega = pine ? WeightedList.of(feature("mega_"+n+"_tree"))
                 : WeightedList.<ResourceKey<Feature>>builder().build();
-        TreeGrower grower = new TreeGrower("sofronpack:"+n, normal, mega,
+        TreeGrower grower = new TreeGrower(normal, mega,
                 WeightedList.<ResourceKey<Feature>>builder().build(), feature(n.equals("chestnut") ? "tree_shape/chestnut_tree" : n+"_tree"));
         Block sapling = part(n+"_sapling", pine?Blocks.SPRUCE_SAPLING:Blocks.OAK_SAPLING,
                 p -> new SaplingBlock(grower,p), NATURAL, 60, 100);

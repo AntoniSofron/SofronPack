@@ -11,10 +11,10 @@ public final class MillMenu extends AbstractContainerMenu {
     MillMenu(int id, Inventory inventory, Container mill) {
         super(MillContent.MENU, id);
         this.mill = mill;
-        addSlot(new Slot(mill, 0, 56, 20) {
+        addSlot(new Slot(mill, 0, 56, 20, Slot.Section.INPUT) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.WHEAT); }
         });
-        addSlot(new Slot(mill, 1, 104, 20) {
+        addSlot(new Slot(mill, 1, 104, 20, Slot.Section.RESULT) {
             @Override public boolean mayPlace(ItemStack stack) { return false; }
         });
         addStandardInventorySlots(inventory, 8, 51);

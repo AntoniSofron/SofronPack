@@ -1,10 +1,10 @@
 package pl.sofron.extended.client;
 
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.resources.Identifier;
 
@@ -22,7 +22,10 @@ public final class ExtendedVoxelPipeline {
             .build();
 
     public static final RenderPipeline TERRAIN =
-            RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
                     .withLocation(Identifier.parse("sofronpack:pipeline/extended_voxel_terrain"))
                     .withVertexBinding(0, QUAD_INSTANCE)
                     .withVertexShader(Identifier.parse("minecraft:core/sofronpack/extended_voxel"))

@@ -36,7 +36,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRend
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -397,11 +397,11 @@ public final class ExtendedWorldLodRenderer {
         if (terrainPass != DefaultTerrainRenderPasses.CUTOUT || pass == null
                 || failed || MESHES.isEmpty() || quadIndices == null || longProjection == null) return;
         try {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(ExtendedVoxelPipeline.TERRAIN));
+            pass.setPipeline(RenderSystem.getCompiledPipeline(ExtendedVoxelPipeline.TERRAIN, pass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("Projection", longProjection.slice());
             pass.setUniform("Sampler0", terrainPass.getAtlas(), terrainSampler);
-            pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.levelLightmap(),
+            pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(),
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.setIndexBuffer(quadIndices, IndexType.INT);
             var mc = Minecraft.getInstance();

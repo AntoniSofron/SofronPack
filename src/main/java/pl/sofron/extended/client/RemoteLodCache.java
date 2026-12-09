@@ -16,7 +16,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import pl.sofron.extended.ExtendedVoxelStore;
 import pl.sofron.extended.ExtendedWorldConfig;
-import pl.sofron.extended.mixin.BiomeZoomSeedAccessor;
 
 /** Client-owned snapshots of chunks received through the ordinary multiplayer connection. */
 public final class RemoteLodCache {
@@ -57,9 +56,8 @@ public final class RemoteLodCache {
         if (active == null) {
             var server = client.getCurrentServer();
             if (server == null) return;
-            long seed = ((BiomeZoomSeedAccessor) level.getBiomeManager()).sofronpack$worldSeedHash();
             String dimension = level.dimension().identifier().toString();
-            String identity = server.ip + "\n" + seed + "\n" + dimension;
+            String identity = server.ip + "\n" + dimension;
             var key = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8));
             ExtendedVoxelStore.open(FabricLoader.getInstance().getGameDir().resolve("sofronpack-cache")
                     .resolve("multiplayer").resolve(key.toString()), dimension);

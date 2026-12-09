@@ -23,7 +23,7 @@
     "SofronFastGuiNodeMixin",
     "SofronFastGlyphConsumerMixin",
     "SofronGlPassFramebufferMixin",
-    "SofronGlSurfacePresentMixin",
+
     "SofronBackgroundFramerateMixin"
   ],
   "injectors": {

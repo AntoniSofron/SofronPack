@@ -10,7 +10,12 @@ import net.minecraft.client.gui.components.DebugScreenOverlay;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.components.debug.DebugCustomRenderer;
+import net.minecraft.client.gui.components.debug.DebugFact;
+import net.minecraft.client.gui.components.debug.DebugGroup;
+import java.util.function.Consumer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,10 +34,20 @@ import pl.sofron.extended.SofronDebugHudSelection;
  */
 @Mixin(DebugScreenOverlay.class)
 public abstract class SofronMinimalDebugOverlayMixin {
-    @Shadow
-    private void extractLines(GuiGraphicsExtractor graphics, List<String> lines,
+    @org.spongepowered.asm.mixin.Unique
+    private static void extractLines(GuiGraphicsExtractor graphics, List<String> lines,
                               boolean alignLeft, int scaledScreenWidth) {
-        throw new AssertionError("Mixin shadow was not applied");
+        var font = Minecraft.getInstance().font;
+        int y = 2;
+        for (String line : lines) {
+            if (!line.isEmpty()) {
+                int width = font.width(line);
+                int x = alignLeft ? 2 : scaledScreenWidth - width - 2;
+                graphics.fill(x - 1, y - 1, x + width + 1, y + font.lineHeight - 1, 0x90505050);
+                graphics.text(font, line, x, y, 0xffe0e0e0, false);
+            }
+            y += font.lineHeight;
+        }
     }
 
     @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 1)
@@ -84,9 +99,9 @@ public abstract class SofronMinimalDebugOverlayMixin {
         }
     }
 
-    private static List<String> sofron$readEntry(Minecraft mc, Identifier id) {
+    private static List<String> sofron$readEntry(Minecraft mc, ResourceKey<DebugScreenEntry> id) {
         List<String> lines = new ArrayList<>();
-        DebugScreenEntry entry = DebugScreenEntries.getEntry(id);
+        DebugScreenEntry entry = BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.getValue(id);
         if (entry == null) return lines;
 
         DebugScreenDisplayer output = new DebugScreenDisplayer() {
@@ -94,15 +109,21 @@ public abstract class SofronMinimalDebugOverlayMixin {
                 lines.add(line);
             }
 
-            @Override public void addLine(String line) {
-                lines.add(line);
+            @Override public void addFactToGroup(DebugGroup group, String label, Consumer<DebugFact> writer) {
+                DebugFact fact = new DebugFact();
+                writer.accept(fact);
+                lines.add(label + ": " + fact.result().getString());
             }
 
-            @Override public void addToGroup(Identifier group, Collection<String> values) {
+            @Override public void addToGroup(DebugGroup group, DebugCustomRenderer renderer) {
+                // The selected text entries do not contain custom graphics.
+            }
+
+            @Override public void addToGroup(DebugGroup group, Collection<String> values) {
                 lines.addAll(values);
             }
 
-            @Override public void addToGroup(Identifier group, String line) {
+            @Override public void addToGroup(DebugGroup group, String line) {
                 lines.add(line);
             }
         };

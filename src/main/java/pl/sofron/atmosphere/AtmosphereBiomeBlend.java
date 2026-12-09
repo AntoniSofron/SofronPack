@@ -44,7 +44,7 @@ final class AtmosphereBiomeBlend {
             SurfaceBiomeCache.Resolver resolver = (qx, qz) -> {
                 int bx = qx * 4 + 2, bz = qz * 4 + 2;
                 int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, bx, bz);
-                return level.getBiomeManager().getNoiseBiomeAtPosition(bx, y, bz)
+                return level.getBiome(bx, y, bz)
                         .unwrapKey().map(key -> key.identifier().toString()).orElse("");
             };
             boolean same = true;

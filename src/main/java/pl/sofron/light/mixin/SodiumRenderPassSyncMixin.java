@@ -22,10 +22,9 @@ public abstract class SodiumRenderPassSyncMixin {
         net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform camera,
         net.caffeinemc.mods.sodium.client.util.FogParameters fog, boolean sort,
         RenderPass renderPass,
-        com.mojang.renderpearl.api.textures.GpuSampler sampler,
         com.mojang.renderpearl.api.buffers.GpuBufferSlice transforms,
         com.mojang.renderpearl.api.buffers.GpuBuffer uniformBuffer,
-        net.minecraft.client.renderer.oit.OitStage oitStage,
+        net.minecraft.client.renderer.oit.OitStage oitStage, boolean hasWaterMask,
         CallbackInfo ci) {
         SodiumRenderPassCoordinator.beforeDraw(renderPass, camera);
     }

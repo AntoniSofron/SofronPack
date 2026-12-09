@@ -2,6 +2,13 @@ package pl.sofron.terralab.trees;
 
 import pl.sofron.terralab.BiomePalette;
 import java.util.List;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import pl.sofron.terralab.mill.*;
+import pl.sofron.terralab.mill.client.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorResolverRegistry;
@@ -27,10 +34,10 @@ public final class BirchColors implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        net.minecraft.client.gui.screens.MenuScreens.register(pl.sofron.terralab.mill.MillContent.MENU,
-                pl.sofron.terralab.mill.client.MillScreen::new);
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(pl.sofron.terralab.mill.MillContent.ROTOR,
-                context -> new pl.sofron.terralab.mill.client.MillRenderer());
+        Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(MillContent.MENU),
+                (MenuScreens.ScreenConstructor<MillMenu, MillScreen>) MillScreen::new);
+        Registry.register(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(MillContent.ROTOR),
+                (BlockEntityRendererProvider<MillRotor, MillRenderer.State>) context -> new MillRenderer());
         TreeBoatRenderers.register();
         BlockColorRegistry.register(List.of(BlockTintSources.grass()),
                 pl.sofron.terralab.soil.SoilBlocks.slab(Blocks.GRASS_BLOCK),

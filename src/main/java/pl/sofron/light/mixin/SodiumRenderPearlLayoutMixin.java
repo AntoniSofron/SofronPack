@@ -2,12 +2,12 @@ package pl.sofron.light.mixin;
 
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import net.caffeinemc.mods.sodium.client.render.chunk.ShaderChunkRenderer;
+import net.caffeinemc.mods.sodium.client.render.chunk.shader.SodiumTerrainPipelines;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-@Mixin(value = ShaderChunkRenderer.class, remap = false)
+@Mixin(value = SodiumTerrainPipelines.class, remap = false)
 public abstract class SodiumRenderPearlLayoutMixin {
     private static final BindGroupLayout SOFRON_BIND_GROUP = BindGroupLayout.builder()
         .withUniform("u_BlockTex", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -22,11 +22,11 @@ public abstract class SodiumRenderPearlLayoutMixin {
         .withUniform("SofronOreRects", UniformType.TEXEL_BUFFER, com.mojang.renderpearl.api.GpuFormat.RGBA32_SINT)
         .build();
 
-    @ModifyArg(method = {"createShader", "createOITShader"},
+    @ModifyArg(method = "createShader",
         at = @At(value = "INVOKE", target =
-            "Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Builder;withBindGroupLayout(Lcom/mojang/renderpearl/api/pipeline/BindGroupLayout;)Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Builder;", ordinal = 0),
+            "Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;withBindGroupLayout(Lcom/mojang/renderpearl/api/pipeline/BindGroupLayout;)Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;", ordinal = 0),
         index = 0, remap = false, require = 1)
-    private BindGroupLayout sofron$addRgbUniform(BindGroupLayout original) {
+    private static BindGroupLayout sofron$addRgbUniform(BindGroupLayout original) {
         return SOFRON_BIND_GROUP;
     }
 }

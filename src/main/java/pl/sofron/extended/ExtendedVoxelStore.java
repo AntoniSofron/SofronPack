@@ -388,7 +388,7 @@ public final class ExtendedVoxelStore {
             if (!live[i].hasOnlyAir()) sections[i] = live[i].copy();
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
         int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8);
-        var holder = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+        var holder = chunk.getBiome(x, y, z);
         var biome = holder.value();
         int grass = biome.getGrassColor(x, z), foliage = biome.getFoliageColor(), water = biome.getWaterColor();
         var palette = holder.unwrapKey().map(key -> pl.sofron.terralab.BiomePalette.get(key.identifier().toString())).orElse(null);

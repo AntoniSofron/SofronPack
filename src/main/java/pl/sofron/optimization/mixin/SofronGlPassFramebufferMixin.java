@@ -15,15 +15,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(targets = "com.mojang.renderpearl.backend.opengl.GlCommandEncoder")
 public abstract class SofronGlPassFramebufferMixin {
+    @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private GlStateManager stateManager;
+
     @WrapWithCondition(method = "submitRenderPass",
             at = @At(value = "INVOKE",
                     target = "Lcom/mojang/renderpearl/backend/opengl/GlStateManager;_glBindFramebuffer(II)V"))
-    private boolean sofron$skipRedundantUnbind(int target, int framebuffer) {
-        return false;
+    private boolean sofron$skipRedundantUnbind(GlStateManager manager, int target, int framebuffer) {
+        return framebuffer != 0;
     }
 
-    @Inject(method = "presentTexture", at = @At("HEAD"))
+    @Inject(method = "presentTexture", at = @At("RETURN"))
     private void sofron$unbindBeforePresent(CallbackInfo ci) {
-        GlStateManager._glBindFramebuffer(GlConst.GL_FRAMEBUFFER, 0);
+        stateManager._glBindFramebuffer(GlConst.GL_FRAMEBUFFER, 0);
     }
 }

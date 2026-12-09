@@ -39,7 +39,7 @@ public final class TreeBoats {
 
     private static Item item(String name, EntityType<? extends AbstractBoat> type) {
         return Registry.register(BuiltInRegistries.ITEM, id(name),
-                new BoatItem(type, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name))).stacksTo(1)));
+                new BoatItem(new Item.Properties().spawns(type).setId(ResourceKey.create(Registries.ITEM, id(name))).stacksTo(1)));
     }
 
     private static Pair create(String name) {

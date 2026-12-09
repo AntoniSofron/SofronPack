@@ -2,7 +2,7 @@ package pl.sofron.atmosphere.mixin;
 
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
@@ -83,7 +83,7 @@ abstract class CloudLayersMixin {
         return original * 2f;
     }
 
-    @Redirect(method = {"render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V", "renderOit"},
+    @Redirect(method = "render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
             at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/CloudRenderer;quadCount:I"))
     private int sofron$visibleQuads(CloudRenderer renderer) {
         if (sofron$layered && sofron$extra != null && quadCount == 0) {
@@ -110,7 +110,7 @@ abstract class CloudLayersMixin {
         }
     }
 
-    @Inject(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V",
+    @Inject(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V",
             at = @At("HEAD"), cancellable = true)
     private void sofron$farLayer(RenderPass pass, RenderPipeline pipeline, CallbackInfo ci) {
         if (!sofron$layered || sofron$extra == null) return;
@@ -118,12 +118,12 @@ abstract class CloudLayersMixin {
         if (quadCount == 0) ci.cancel();
     }
 
-    @Inject(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V", at = @At("RETURN"))
+    @Inject(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V", at = @At("RETURN"))
     private void sofron$nearLayer(RenderPass pass, RenderPipeline pipeline, CallbackInfo ci) {
         if (sofron$layered && sofron$extra != null && quadCount > 0) sofron$drawExtras(pass, pipeline, false);
     }
 
-    @Redirect(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;)V",
+    @Redirect(method = "render(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/blaze3d/pipeline/RenderPipeline;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DynamicGpuData;writeTransform(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;"))
     private GpuBufferSlice sofron$skyColor(DynamicGpuData uniforms, Matrix4f matrix) {
         return sofron$layered ? uniforms.writeTransform(matrix, sofron$sky) : uniforms.writeTransform(matrix);

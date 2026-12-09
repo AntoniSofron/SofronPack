@@ -8,12 +8,12 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.shapes.*;
 
 final class SlidingDoor extends DoorBlock {
-    private static final BlockSetType WASHI = new BlockSetType("sofronpack:washi", true, true, true,
-            BlockSetType.PressurePlateSensitivity.EVERYTHING, SoundType.WOOL,
-            SoundType.WOOL.getPlaceSound(), SoundType.WOOL.getHitSound(),
-            BlockSetType.OAK.trapdoorClose(), BlockSetType.OAK.trapdoorOpen(),
-            BlockSetType.OAK.pressurePlateClickOff(), BlockSetType.OAK.pressurePlateClickOn(),
-            BlockSetType.OAK.buttonClickOff(), BlockSetType.OAK.buttonClickOn());
+    private static final BlockSetType WASHI = new BlockSetType(true, true, true,
+            BlockSetType.PressurePlateSensitivity.EVERYTHING, net.minecraft.world.level.block.sounds.BlockSoundSets.WOOL,
+            net.minecraft.sounds.SoundEvents.WOOL_PLACE, net.minecraft.sounds.SoundEvents.WOOL_HIT,
+            BlockSetType.DEFAULT_WOOD.trapdoorClose(), BlockSetType.DEFAULT_WOOD.trapdoorOpen(),
+            BlockSetType.DEFAULT_WOOD.pressurePlateClickOff(), BlockSetType.DEFAULT_WOOD.pressurePlateClickOn(),
+            BlockSetType.DEFAULT_WOOD.buttonClickOff(), BlockSetType.DEFAULT_WOOD.buttonClickOn());
 
     SlidingDoor(Properties p) { super(WASHI,p); }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter world,BlockPos pos,CollisionContext ctx) {

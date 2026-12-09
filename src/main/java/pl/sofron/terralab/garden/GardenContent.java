@@ -55,7 +55,7 @@ public final class GardenContent {
         part("lavender",Blocks.ALLIUM,p -> new FlowerBlock(MobEffects.REGENERATION,3,p));
         part("tatami", Blocks.OAK_PLANKS, TatamiBlock::new);
         for (String panel : List.of("washi_panel", "washi_lattice_panel"))
-            part(panel, Blocks.GLASS_PANE, p -> new ConnectedPane(p.sound(SoundType.WOOL)));
+            part(panel, Blocks.GLASS_PANE, p -> new ConnectedPane(p.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.WOOL)));
         part("decorative_window", Blocks.GLASS_PANE, ConnectedPane::new);
         part("lifting_window", Blocks.GLASS_PANE, PanelBlock::new);
         part("sliding_washi_door",Blocks.OAK_DOOR,p -> new SlidingDoor(p));
@@ -77,16 +77,16 @@ public final class GardenContent {
     }
     private static void registerWood(String n) {
         boolean palm=n.equals("palm");
-        BlockSetType set=palm?BlockSetType.JUNGLE:BlockSetType.SPRUCE;
+        BlockSetType set=BlockSetType.DEFAULT_WOOD;
         WoodType type=palm?WoodType.JUNGLE:WoodType.SPRUCE;
         // Keep the five existing IDs and their original tree grower and door class.
         Block log=woodPart(n+"_log",Blocks.OAK_LOG,RotatedPillarBlock::new,5,5,null);
         Block planks=woodPart(n+"_planks",Blocks.OAK_PLANKS,Block::new,5,20,null);
-        woodPart(n+"_leaves",Blocks.OAK_LEAVES,p->new LeavesBlock(AmbientLeavesBlockSoundPlayer.noAmbientSound(),p),30,60,natural);
+        woodPart(n+"_leaves",Blocks.OAK_LEAVES,p->new LeavesBlock(java.util.Optional.empty(),p),30,60,natural);
         ResourceKey<net.minecraft.world.level.levelgen.feature.Feature> key=ResourceKey.create(Registries.FEATURE,id(n));
-        var grower=new TreeGrower("sofronpack:"+n,WeightedList.of(key),WeightedList.of(),WeightedList.of(),key);
+        var grower=new TreeGrower(WeightedList.of(key),WeightedList.of(),WeightedList.of(),key);
         Block sapling=woodPart(n+"_sapling",Blocks.OAK_SAPLING,p->new SaplingBlock(grower,p),60,100,natural);
-        woodPart(n+"_door",Blocks.OAK_DOOR,p->new GardenDoor(BlockSetType.OAK,p),5,20,null);
+        woodPart(n+"_door",Blocks.OAK_DOOR,p->new GardenDoor(BlockSetType.DEFAULT_WOOD,p),5,20,null);
         Block wood=woodPart(n+"_wood",palm?Blocks.JUNGLE_WOOD:Blocks.SPRUCE_WOOD,RotatedPillarBlock::new,5,5,null);
         Block strippedLog=woodPart("stripped_"+n+"_log",palm?Blocks.STRIPPED_JUNGLE_LOG:Blocks.STRIPPED_SPRUCE_LOG,RotatedPillarBlock::new,5,5,null);
         Block strippedWood=woodPart("stripped_"+n+"_wood",palm?Blocks.STRIPPED_JUNGLE_WOOD:Blocks.STRIPPED_SPRUCE_WOOD,RotatedPillarBlock::new,5,5,null);

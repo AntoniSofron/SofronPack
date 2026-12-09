@@ -42,7 +42,7 @@ public abstract class ExtendedWorldFogMixin {
         boolean extendedWorld = ExtendedWorldConfig.get().enabled && level != null
                 && pl.sofron.extended.client.RemoteLodCache.canRender(net.minecraft.client.Minecraft.getInstance(), level)
                 && level.dimension().equals(Level.OVERWORLD)
-                && camera.getFluidInCamera() == FogType.NONE;
+                && camera.getFogType() == FogType.NONE;
         if (!extendedWorld) {
             fog.environmentalStart = ClassicFogProfile.start(fog.environmentalStart);
             fog.renderDistanceStart = ClassicFogProfile.start(fog.renderDistanceStart);
