@@ -62,7 +62,6 @@
     },
     "surface_level": "minecraft:overworld/chunk_surface_level"
   },
-  "default_block": "minecraft:stone",
   "default_fluid": "minecraft:water",
   "disable_mob_generation": false,
   "legacy_random_source": false,
@@ -108,7 +107,7 @@
   ],
   "debug_functions": [
     {
-      "label": "C",
+      "label": "Continents",
       "function": "minecraft:overworld/continents"
     },
     {
