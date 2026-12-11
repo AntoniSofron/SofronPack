@@ -17,7 +17,7 @@ import net.minecraft.client.gui.components.debug.DebugFact;
 import net.minecraft.client.gui.components.debug.DebugGroup;
 import java.util.function.Consumer;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -34,7 +34,7 @@ import pl.sofron.extended.SofronDebugHudSelection;
  */
 @Mixin(DebugScreenOverlay.class)
 public abstract class SofronMinimalDebugOverlayMixin {
-    @org.spongepowered.asm.mixin.Unique
+    @Unique
     private static void extractLines(GuiGraphicsExtractor graphics, List<String> lines,
                               boolean alignLeft, int scaledScreenWidth) {
         var font = Minecraft.getInstance().font;
@@ -60,7 +60,7 @@ public abstract class SofronMinimalDebugOverlayMixin {
             return;
         }
 
-        List<String> left = sofron$readEntry(mc, DebugScreenEntries.FPS);
+        List<String> left = List.of(sofron$fpsLine(mc));
         List<String> right = new ArrayList<>();
         if (mc.player != null && SofronDebugHudSelection.showDetails(
                 mc.player.isSpectator(), mc.player.isCreative())) {
@@ -99,6 +99,21 @@ public abstract class SofronMinimalDebugOverlayMixin {
         }
     }
 
+    // Sodium 0.9.4 casts the FPS entry's displayer to its extension of vanilla's
+    // DebugScreenOverlay$1 when percentiles are available. Our text collector
+    // isn't that displayer. Read the same live values without invoking the entry.
+    @Unique
+    private static String sofron$fpsLine(Minecraft mc) {
+        int limit = mc.getFramerateLimitTracker().getFramerateLimit();
+        var videoMode = mc.getWindow().getActiveVideoMode();
+        String present = mc.windowSurface().currentConfiguration()
+                .map(config -> " (" + config.presentMode().name()
+                        .toLowerCase(java.util.Locale.ROOT).replace('_', ' ') + ")").orElse("");
+        return mc.getFps() + " fps T: " + (limit == 260 ? "inf" : Integer.toString(limit))
+                + present + " @" + (videoMode == null ? "0" : videoMode.refreshRateLabel()) + "Hz";
+    }
+
+    @Unique
     private static List<String> sofron$readEntry(Minecraft mc, ResourceKey<DebugScreenEntry> id) {
         List<String> lines = new ArrayList<>();
         DebugScreenEntry entry = BuiltInClientRegistries.DEBUG_SCREEN_ENTRY.getValue(id);
@@ -127,7 +142,7 @@ public abstract class SofronMinimalDebugOverlayMixin {
                 lines.add(line);
             }
         };
-        // These four entries do not use chunk data, so no chunk loads are needed.
+        // These three entries do not use chunk data, so no chunk loads are needed.
         entry.display(output, mc.level, null, null);
         return lines;
     }

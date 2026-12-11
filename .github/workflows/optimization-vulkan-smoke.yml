@@ -41,6 +41,20 @@ jobs:
           cp -a run/sofronpack-wild-rice-smoke run/saves/SofronVulkanSmoke
           printf '{"enabled":true}\n' > run/config/sofronpack-extended-world.json
           printf 'preferredGraphicsBackend:"${{ matrix.backend }}"\nrenderDistance:6\nsimulationDistance:4\n' >> run/options.txt
+      - name: Exercise F3 with Sodium FPS percentiles in the test client
+        run: |
+          # Instrument only this checkout. The release build uses unmodified sources.
+          overlay=src/main/java/pl/sofron/extended/mixin/SofronMinimalDebugOverlayMixin.java
+          sed -i '/Minecraft mc = Minecraft.getInstance();/a\
+                  if (mc.player != null && !mc.debugEntries.isOverlayVisible()) {\
+                      mc.debugEntries.setStatus(net.caffeinemc.mods.sodium.client.SodiumClientMod.SODIUM_FPS_PERCENTILES, net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.IN_OVERLAY);\
+                      mc.debugEntries.toggleDebugOverlay();\
+                  }' "$overlay"
+          sed -i '/if (!right.isEmpty()) extractLines/a\
+                  if (mc.player != null && mc.player.tickCount > 40 && mc.debugEntries.isCurrentlyEnabled(net.caffeinemc.mods.sodium.client.SodiumClientMod.SODIUM_FPS_PERCENTILES) && System.getProperty("sofron.f3.checked") == null) {\
+                      System.setProperty("sofron.f3.checked", "true");\
+                      System.out.println("[SofronPack] F3 rendered with percentiles enabled " + left.getFirst());\
+                  }' "$overlay"
       - name: Boot real world with ${{ matrix.backend }} explicitly selected
         run: |
           # Minecraft 26.4 uses SDL3. Xvfb/llvmpipe may not expose the sRGB
@@ -79,6 +93,7 @@ jobs:
             echo 'Minecraft exited unexpectedly'
             exit 1
           fi
+          grep -F 'F3 rendered with percentiles enabled' gpu-client.log | grep -F ' fps T: '
           echo 'PASS: real-world ${{ matrix.backend }} GPU draw and gameplay startup'
       - name: Attach graphics backend diagnostic logs
         if: always()
