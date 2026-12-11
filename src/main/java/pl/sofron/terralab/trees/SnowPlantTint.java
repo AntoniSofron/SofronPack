@@ -2,6 +2,8 @@ package pl.sofron.terralab.trees;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,9 +17,13 @@ public final class SnowPlantTint extends SnowPlantSearch {
 
     private SnowPlantTint() {}
 
-    public static boolean grass(BlockState state) {
-        return state.is(Blocks.SHORT_GRASS) || state.is(Blocks.TALL_GRASS)
-                || state.is(Blocks.SHORT_DRY_GRASS) || state.is(Blocks.TALL_DRY_GRASS);
+    public static boolean foliage(BlockState state) {
+        if (!plant(state)) return false;
+        var block = state.getBlock();
+        return !(block instanceof FlowerBlock || block instanceof TallFlowerBlock
+                || block instanceof FlowerBedBlock || block instanceof SaplingBlock
+                || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS)
+                || state.is(Blocks.CACTUS_FLOWER) || state.is(Blocks.BAMBOO_SAPLING));
     }
 
     public static boolean upper(BlockState state) {
@@ -26,9 +32,25 @@ public final class SnowPlantTint extends SnowPlantSearch {
 
     public static boolean plant(BlockState state) {
         var block = state.getBlock();
-        return block instanceof VegetationBlock && (grass(state) || block instanceof FlowerBlock
-                || block instanceof FlowerBedBlock || block instanceof SaplingBlock
-                || state.is(BlockTags.FLOWERS) || state.is(BlockTags.SAPLINGS));
+        return (block instanceof VegetationBlock || state.is(Blocks.SUGAR_CANE)
+                || state.is(Blocks.BAMBOO) || state.is(Blocks.CACTUS) || state.is(Blocks.CACTUS_FLOWER))
+                && state.getFluidState().isEmpty();
+    }
+
+    /** Select only the baked snowy model. The real soil and plant states stay untouched. */
+    public static BlockStateModel groundModel(BlockStateModel original, BlockGetter level, BlockPos pos, BlockState soil) {
+        if (!soil.hasProperty(SnowyBlock.SNOWY) || soil.getValue(SnowyBlock.SNOWY)) return original;
+        BlockPos above = pos.above();
+        BlockState plant = level.getBlockState(above);
+        if (!plant(plant) || upper(plant)) return original;
+        var cursor = new BlockPos.MutableBlockPos();
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            if (level.getBlockState(cursor.setWithOffset(above, side)).is(Blocks.SNOW)) {
+                var snowy = soil.setValue(SnowyBlock.SNOWY, true);
+                return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(snowy);
+            }
+        }
+        return original;
     }
 
     public static Cover cover(BlockGetter level, BlockPos pos, BlockState state) {
@@ -38,7 +60,8 @@ public final class SnowPlantTint extends SnowPlantSearch {
         worker.y = pos.getY() - (upper(state) ? 1 : 0);
         worker.z = pos.getZ();
         try {
-            return worker.search(grass(state));
+            Cover result = worker.search(foliage(state));
+            return upper(state) ? withoutLayers(result) : result;
         } finally {
             worker.level = null;
         }
@@ -47,7 +70,7 @@ public final class SnowPlantTint extends SnowPlantSearch {
     @Override protected int sample(int dx, int dz) {
         BlockState state = level.getBlockState(cursor.set(x + dx, y, z + dz));
         if (state.is(Blocks.SNOW)) return state.getValue(SnowLayerBlock.LAYERS);
-        return grass(state) && !upper(state) ? GRASS : 0;
+        return foliage(state) && !upper(state) ? FOLIAGE : 0;
     }
 
     public static BlockState snow(int layers) {

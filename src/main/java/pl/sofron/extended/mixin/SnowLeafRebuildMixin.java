@@ -19,10 +19,10 @@ public abstract class SnowLeafRebuildMixin {
             at = @At("RETURN"))
     private void sofronpack$refreshSnowGradient(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo ci) {
         if (oldState.is(Blocks.SNOW) != newState.is(Blocks.SNOW)
-                || SnowPlantTint.grass(oldState) != SnowPlantTint.grass(newState)) {
+                || SnowPlantTint.foliage(oldState) != SnowPlantTint.foliage(newState)) {
             // A tuft can connect or disconnect a chain across a section corner.
-            for (int x = (pos.getX() - 8) >> 4; x <= (pos.getX() + 8) >> 4; x++)
-                for (int z = (pos.getZ() - 8) >> 4; z <= (pos.getZ() + 8) >> 4; z++) {
+            for (int x = (pos.getX() - SnowPlantTint.RADIUS) >> 4; x <= (pos.getX() + SnowPlantTint.RADIUS) >> 4; x++)
+                for (int z = (pos.getZ() - SnowPlantTint.RADIUS) >> 4; z <= (pos.getZ() + SnowPlantTint.RADIUS) >> 4; z++) {
                     if (x != pos.getX() >> 4 || z != pos.getZ() >> 4)
                         setSectionDirty(x, pos.getY() >> 4, z);
                     if ((pos.getY() & 15) == 15) setSectionDirty(x, (pos.getY() + 1) >> 4, z);

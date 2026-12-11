@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import pl.sofron.light.emissive.OreMasks;
 import pl.sofron.terralab.trees.SnowLeafTint;
-import pl.sofron.terralab.trees.SnowLeafGradient;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import pl.sofron.terralab.trees.SnowPlantTint;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -30,6 +30,12 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
     @Unique private int sofron$plantSteps, sofron$layers;
     @Unique private boolean sofron$lowerSnow;
 
+    @ModifyVariable(method = "renderModel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private BlockStateModel sofron$snowyGround(BlockStateModel original, BlockStateModel model,
+                                               BlockState soil, BlockPos location, BlockPos origin) {
+        return SnowPlantTint.groundModel(original, level, location, soil);
+    }
+
     @Inject(method = "renderModel", at = @At(value = "INVOKE",
             target = "Lorg/joml/Vector3f;set(FFF)Lorg/joml/Vector3f;", shift = At.Shift.AFTER))
     private void sofron$lowerPlant(BlockStateModel model, BlockState plant, BlockPos plantPos,
@@ -40,7 +46,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         if (SnowPlantTint.plant(plant)) {
             var cover = SnowPlantTint.cover(level, plantPos, plant);
             sofron$plantSteps = cover.steps();
-            if (!SnowPlantTint.upper(plant)) sofron$layers = cover.layers();
+            sofron$layers = cover.layers();
         }
     }
 
@@ -63,7 +69,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
     private void sofron$frostGrass(MutableQuadViewImpl quad, CallbackInfo ci) {
         if (sofron$plantSteps == 0) return;
         for (int i = 0; i < 4; i++)
-            quad.setColor(i, SnowLeafGradient.blend(quad.baseColor(i), sofron$plantSteps));
+            quad.setColor(i, SnowPlantTint.blend(quad.baseColor(i), sofron$plantSteps));
     }
 
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;
@@ -113,7 +119,7 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
     private int sofron$oreFaceLight(Material material, MutableQuadViewImpl quad, float[] ao, Material original) {
         int bits = material.bits();
         if (sofron$plantSteps > 0) {
-            bits |= Math.max(0, sofron$plantSteps - 4) << 8;
+            bits |= SnowPlantTint.filter(sofron$plantSteps) << 8;
         } else if (SnowLeafTint.eligible(state)) {
             long key = pos.asLong();
             if (sofron$lastLeaf != key) {

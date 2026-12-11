@@ -45,8 +45,11 @@ jobs:
       - name: Exercise F3 with Sodium FPS percentiles in the test client
         run: |
           # Instrument only this checkout. The release build uses unmodified sources.
+          mesh=src/main/java/pl/sofron/light/mixin/OreMeshMixin.java
           sed -i '/plantSteps = cover.steps();/a\
-                  if (plantPos.getY() == 246 && ((plantPos.getZ() == 8 && (plantPos.getX() == 16 || plantPos.getX() == 23)) || (plantPos.getZ() == 9 && plantPos.getX() == 15))) System.out.println("[SofronPack] Snow probe " + plantPos.getX() + " " + cover.layers() + " " + cover.steps());' src/main/java/pl/sofron/light/mixin/OreMeshMixin.java
+                  if (plantPos.getY() >= 246 && plantPos.getY() <= 247 && plantPos.getX() >= 14 && plantPos.getX() <= 19 && plantPos.getZ() >= 7 && plantPos.getZ() <= 9) System.out.println("[SofronPack] Snow probe " + plantPos.getX() + " " + plantPos.getY() + " " + plantPos.getZ() + " " + cover.layers() + " " + cover.steps());' "$mesh"
+          sed -i '/var snowy = soil.setValue/a\
+                  if (pos.getY() == 245 && pos.getZ() == 8) System.out.println("[SofronPack] Snowy ground " + pos.getX());' src/main/java/pl/sofron/terralab/trees/SnowPlantTint.java
           overlay=src/main/java/pl/sofron/extended/mixin/SofronMinimalDebugOverlayMixin.java
           sed -i '/Minecraft mc = Minecraft.getInstance();/a\
                   if (mc.player != null && !mc.debugEntries.isOverlayVisible()) {\
@@ -96,9 +99,13 @@ jobs:
             echo 'Minecraft exited unexpectedly'
             exit 1
           fi
-          grep -F 'Snow probe 15 3 0' gpu-client.log
-          grep -F 'Snow probe 16 3 8' gpu-client.log
-          grep -F 'Snow probe 23 0 1' gpu-client.log
+          for probe in "14 246 8 3 0" "14 247 8 0 0" "15 246 9 3 0" "15 246 7 3 3" \
+                       "16 246 8 3 3" "16 247 8 0 3" "17 246 8 0 2" "17 247 8 0 2" \
+                       "18 246 8 0 1" "19 246 8 0 0"; do
+            grep -F "Snow probe $probe" gpu-client.log
+          done
+          grep -F 'Snowy ground 16' gpu-client.log
+          if grep -F 'Snowy ground 17' gpu-client.log; then exit 1; fi
           grep -F 'F3 rendered with percentiles enabled' gpu-client.log | grep -F ' fps T: '
           echo 'PASS: real-world ${{ matrix.backend }} GPU draw and gameplay startup'
       - name: Attach graphics backend diagnostic logs

@@ -1,7 +1,6 @@
 package pl.sofron.terralab.soil.mixin;
 
 import pl.sofron.terralab.soil.*;
-import pl.sofron.terralab.trees.SnowLeafGradient;
 import pl.sofron.terralab.trees.SnowPlantTint;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -16,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.*;
 
 @Mixin(ModelBlockRenderer.class)
 abstract class CropRenderMixin {
+    @ModifyVariable(method = "tesselateBlock", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private BlockStateModel sofron$snowyGround(BlockStateModel original, BlockQuadOutput output, float x, float y,
+                                               float z, BlockAndTintGetter level, BlockPos pos, BlockState state,
+                                               BlockStateModel model, long seed) {
+        return SnowPlantTint.groundModel(original, level, pos, state);
+    }
+
     @ModifyVariable(method = "tesselateBlock", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private float lowerCrop(float value, BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level,
                             BlockPos pos, BlockState state, BlockStateModel model, long seed) {
@@ -36,9 +42,9 @@ abstract class CropRenderMixin {
     @Inject(method = "computeTintColor", at = @At("RETURN"), cancellable = true)
     private void sofron$frostGrass(BlockAndTintGetter level, BlockState state, BlockPos pos, int tintIndex,
                                     CallbackInfoReturnable<Integer> cir) {
-        if (SnowPlantTint.grass(state)) {
+        if (SnowPlantTint.foliage(state)) {
             int steps = SnowPlantTint.cover(level, pos, state).steps();
-            if (steps > 0) cir.setReturnValue(SnowLeafGradient.blend(cir.getReturnValueI(), steps));
+            if (steps > 0) cir.setReturnValue(SnowPlantTint.blend(cir.getReturnValueI(), steps));
         }
     }
 }

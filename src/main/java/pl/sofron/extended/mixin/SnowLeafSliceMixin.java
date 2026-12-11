@@ -22,13 +22,13 @@ public abstract class SnowLeafSliceMixin {
     }
 
     // Sodium already clones the surrounding sections. Only unpack the wider
-    // horizontal margin for sections that actually contain grass.
+    // horizontal margin for sections that actually contain foliage.
     @ModifyVariable(method = "prepare", at = @At("STORE"), ordinal = 0, require = 1)
     private static BoundingBox sofron$grassMargin(BoundingBox box, Level level, SectionPos pos,
                                                   ClonedChunkSectionCache cache) {
         var section = level.getChunk(pos.getX(), pos.getZ()).getSections()[level.getSectionIndexFromSectionY(pos.getY())];
-        if (!section.maybeHas(SnowPlantTint::grass)) return box;
-        return new BoundingBox(pos.minBlockX() - 8, box.minY(), pos.minBlockZ() - 8,
-                pos.maxBlockX() + 8, box.maxY(), pos.maxBlockZ() + 8);
+        if (!section.maybeHas(SnowPlantTint::foliage)) return box;
+        return new BoundingBox(pos.minBlockX() - SnowPlantTint.RADIUS, box.minY(), pos.minBlockZ() - SnowPlantTint.RADIUS,
+                pos.maxBlockX() + SnowPlantTint.RADIUS, box.maxY(), pos.maxBlockZ() + SnowPlantTint.RADIUS);
     }
 }
