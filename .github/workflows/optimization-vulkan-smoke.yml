@@ -4,6 +4,7 @@ on:
     branches: [main, 'optimization/**', 'feature/**', 'fix/**']
     paths:
       - 'src/**'
+      - 'scripts/wild_rice_smoke.py'
       - 'gradle.properties'
       - 'build.gradle'
       - '.github/workflows/optimization-vulkan-smoke.yml'
@@ -45,7 +46,7 @@ jobs:
         run: |
           # Instrument only this checkout. The release build uses unmodified sources.
           sed -i '/plantSteps = cover.steps();/a\
-                  if (plantPos.getY() == 246 && plantPos.getZ() == 8 && (plantPos.getX() == 16 || plantPos.getX() == 23)) System.out.println("[SofronPack] Snow probe " + plantPos.getX() + " " + cover.layers() + " " + cover.steps());' src/main/java/pl/sofron/light/mixin/OreMeshMixin.java
+                  if (plantPos.getY() == 246 && ((plantPos.getZ() == 8 && (plantPos.getX() == 16 || plantPos.getX() == 23)) || (plantPos.getZ() == 9 && plantPos.getX() == 15))) System.out.println("[SofronPack] Snow probe " + plantPos.getX() + " " + cover.layers() + " " + cover.steps());' src/main/java/pl/sofron/light/mixin/OreMeshMixin.java
           overlay=src/main/java/pl/sofron/extended/mixin/SofronMinimalDebugOverlayMixin.java
           sed -i '/Minecraft mc = Minecraft.getInstance();/a\
                   if (mc.player != null && !mc.debugEntries.isOverlayVisible()) {\
@@ -95,6 +96,7 @@ jobs:
             echo 'Minecraft exited unexpectedly'
             exit 1
           fi
+          grep -F 'Snow probe 15 3 0' gpu-client.log
           grep -F 'Snow probe 16 3 8' gpu-client.log
           grep -F 'Snow probe 23 0 1' gpu-client.log
           grep -F 'F3 rendered with percentiles enabled' gpu-client.log | grep -F ' fps T: '

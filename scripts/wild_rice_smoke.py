@@ -450,6 +450,7 @@ def main():
                 rcon("fill 0 245 -16 47 245 31 minecraft:dirt")
                 rcon("fill 16 246 8 23 246 8 minecraft:short_grass")
                 rcon("setblock 15 246 8 minecraft:snow[layers=3]")
+                rcon("setblock 15 246 9 minecraft:poppy")
                 expect("block 15 246 8 minecraft:snow[layers=3]")
                 expect("block 23 246 8 minecraft:short_grass")
                 rcon("setworldspawn 20 246 0")
