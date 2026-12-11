@@ -445,14 +445,14 @@ def main():
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
             if os.getenv("CHECK_PLANT_SNOW"):
                 # Put the real source and first grass tuft in different chunks.
-                rcon("forceload add 15 8 24 8")
+                rcon("forceload add 0 -16 47 31")
                 time.sleep(1)
-                rcon("fill 15 245 8 24 245 8 minecraft:dirt")
+                rcon("fill 0 245 -16 47 245 31 minecraft:dirt")
                 rcon("fill 16 246 8 23 246 8 minecraft:short_grass")
                 rcon("setblock 15 246 8 minecraft:snow[layers=3]")
                 expect("block 15 246 8 minecraft:snow[layers=3]")
                 expect("block 23 246 8 minecraft:short_grass")
-                rcon("setworldspawn 20 247 8")
+                rcon("setworldspawn 20 246 0")
             check_slab_torches()
             check_terrace_bands()
             check_snowy_taiga_trees()
