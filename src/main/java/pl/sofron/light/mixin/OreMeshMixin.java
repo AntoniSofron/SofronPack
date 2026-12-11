@@ -16,17 +16,54 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import pl.sofron.light.emissive.OreMasks;
 import pl.sofron.terralab.trees.SnowLeafTint;
+import pl.sofron.terralab.trees.SnowLeafGradient;
+import pl.sofron.terralab.trees.SnowPlantTint;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 
 @Mixin(value = BlockRenderer.class, remap = false)
 abstract class OreMeshMixin extends AbstractBlockRenderContext {
     @org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private org.joml.Vector3f posOffset;
 
+    @Unique private int sofron$plantSteps, sofron$layers;
+    @Unique private boolean sofron$lowerSnow;
+
     @Inject(method = "renderModel", at = @At(value = "INVOKE",
             target = "Lorg/joml/Vector3f;set(FFF)Lorg/joml/Vector3f;", shift = At.Shift.AFTER))
-    private void sofron$lowerPlant(net.minecraft.client.renderer.block.dispatch.BlockStateModel model,
-                                   net.minecraft.world.level.block.state.BlockState plant, net.minecraft.core.BlockPos plantPos,
-                                   net.minecraft.core.BlockPos origin, CallbackInfo ci) {
-        if (pl.sofron.terralab.soil.SoilGeometry.lowerOnSupport(plant, level, plantPos)) posOffset.y -= 0.5f;
+    private void sofron$lowerPlant(BlockStateModel model, BlockState plant, BlockPos plantPos,
+                                   BlockPos origin, CallbackInfo ci) {
+        boolean lower = sofron$lowerSnow || pl.sofron.terralab.soil.SoilGeometry.lowerOnSupport(plant, level, plantPos);
+        if (lower) posOffset.y -= 0.5f;
+        sofron$plantSteps = sofron$layers = 0;
+        if (SnowPlantTint.plant(plant)) {
+            var cover = SnowPlantTint.cover(level, plantPos, plant);
+            sofron$plantSteps = cover.steps();
+            if (!SnowPlantTint.upper(plant)) sofron$layers = cover.layers();
+        }
+    }
+
+    @Inject(method = "renderModel", at = @At("RETURN"))
+    private void sofron$drawSnow(BlockStateModel model, BlockState plant, BlockPos plantPos,
+                                 BlockPos origin, CallbackInfo ci) {
+        if (sofron$layers == 0) return;
+        var snow = SnowPlantTint.snow(sofron$layers);
+        var snowModel = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(snow);
+        // Emit after the plant so snow has its own material, culling and no random plant offset.
+        sofron$lowerSnow = pl.sofron.terralab.soil.SoilGeometry.lowerOnSupport(plant, level, plantPos);
+        try {
+            ((BlockRenderer)(Object)this).renderModel(snowModel, snow, plantPos, origin);
+        } finally {
+            sofron$lowerSnow = false;
+        }
+    }
+
+    @Inject(method = "tintQuad", at = @At("RETURN"))
+    private void sofron$frostGrass(MutableQuadViewImpl quad, CallbackInfo ci) {
+        if (sofron$plantSteps == 0) return;
+        for (int i = 0; i < 4; i++)
+            quad.setColor(i, SnowLeafGradient.blend(quad.baseColor(i), sofron$plantSteps));
     }
 
     @Unique private boolean sofron$checkSection, sofron$distant, sofron$omitted;
@@ -75,7 +112,9 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         "Lnet/caffeinemc/mods/sodium/client/render/chunk/terrain/material/Material;bits()I"))
     private int sofron$oreFaceLight(Material material, MutableQuadViewImpl quad, float[] ao, Material original) {
         int bits = material.bits();
-        if (SnowLeafTint.eligible(state)) {
+        if (sofron$plantSteps > 0) {
+            bits |= Math.max(0, sofron$plantSteps - 4) << 8;
+        } else if (SnowLeafTint.eligible(state)) {
             long key = pos.asLong();
             if (sofron$lastLeaf != key) {
                 sofron$lastLeaf = key;

@@ -443,6 +443,16 @@ def main():
             rcon("place feature sofronpack:swamp_wild_rice 40 260 42")
             expect("block 40 260 42 sofronpack:wild_rice_crop[half=lower,age=7]")
             expect("block 40 261 42 sofronpack:wild_rice_crop[half=upper,age=7]")
+            if os.getenv("CHECK_PLANT_SNOW"):
+                # Put the real source and first grass tuft in different chunks.
+                rcon("forceload add 15 8 24 8")
+                time.sleep(1)
+                rcon("fill 15 245 8 24 245 8 minecraft:dirt")
+                rcon("fill 16 246 8 23 246 8 minecraft:short_grass")
+                rcon("setblock 15 246 8 minecraft:snow[layers=3]")
+                expect("block 15 246 8 minecraft:snow[layers=3]")
+                expect("block 23 246 8 minecraft:short_grass")
+                rcon("setworldspawn 20 247 8")
             check_slab_torches()
             check_terrace_bands()
             check_snowy_taiga_trees()

@@ -37,13 +37,15 @@ jobs:
           head -n 70 vulkan-device.txt || true
           mkdir -p run/mods run/saves run/config
           cp libs/sodium-fabric-0.9.4+mc26.4.jar run/mods/
-          python3 scripts/wild_rice_smoke.py
+          CHECK_PLANT_SNOW=1 python3 scripts/wild_rice_smoke.py
           cp -a run/sofronpack-wild-rice-smoke run/saves/SofronVulkanSmoke
           printf '{"enabled":true}\n' > run/config/sofronpack-extended-world.json
           printf 'preferredGraphicsBackend:"${{ matrix.backend }}"\nrenderDistance:6\nsimulationDistance:4\n' >> run/options.txt
       - name: Exercise F3 with Sodium FPS percentiles in the test client
         run: |
           # Instrument only this checkout. The release build uses unmodified sources.
+          sed -i '/plantSteps = cover.steps();/a\
+                  if (plantPos.getY() == 246 && plantPos.getZ() == 8 && (plantPos.getX() == 16 || plantPos.getX() == 23)) System.out.println("[SofronPack] Snow probe " + plantPos.getX() + " " + cover.layers() + " " + cover.steps());' src/main/java/pl/sofron/light/mixin/OreMeshMixin.java
           overlay=src/main/java/pl/sofron/extended/mixin/SofronMinimalDebugOverlayMixin.java
           sed -i '/Minecraft mc = Minecraft.getInstance();/a\
                   if (mc.player != null && !mc.debugEntries.isOverlayVisible()) {\
@@ -93,6 +95,8 @@ jobs:
             echo 'Minecraft exited unexpectedly'
             exit 1
           fi
+          grep -F 'Snow probe 16 3 8' gpu-client.log
+          grep -F 'Snow probe 23 0 1' gpu-client.log
           grep -F 'F3 rendered with percentiles enabled' gpu-client.log | grep -F ' fps T: '
           echo 'PASS: real-world ${{ matrix.backend }} GPU draw and gameplay startup'
       - name: Attach graphics backend diagnostic logs
