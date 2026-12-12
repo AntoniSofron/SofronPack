@@ -1,6 +1,6 @@
 package pl.sofron.extended;
 
-import java.util.LinkedHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
@@ -66,7 +66,7 @@ public final class ExtendedTerrainPreview {
         final LevelHeightAccessor heights;
         final ConcurrentHashMap<Long, Tile> tiles = new ConcurrentHashMap<>();
         final ConcurrentLinkedQueue<Long> changes = new ConcurrentLinkedQueue<>();
-        final LinkedHashMap<Long, Sample> samples = new LinkedHashMap<>(2048, .75f, true);
+        final Long2ObjectLinkedOpenHashMap<Sample> samples = new Long2ObjectLinkedOpenHashMap<>(2048);
         NoiseBiomeResolver biomes;
         volatile long center = Long.MIN_VALUE;
         volatile long completedCenter = Long.MIN_VALUE;
@@ -81,7 +81,7 @@ public final class ExtendedTerrainPreview {
 
         Sample sample(int x, int z) {
             long key = ExtendedVoxelStore.pack(x, z);
-            Sample result = samples.get(key);
+            Sample result = samples.getAndMoveToLast(key);
             if (result != null) return result;
             int h = generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
             var biome = biomes.getNoiseBiome(x >> 2, h >> 2, z >> 2).value();
@@ -89,7 +89,7 @@ public final class ExtendedTerrainPreview {
             int material = temp < .15f ? 3 : temp >= 1.5f || Math.abs(h - generator.getSeaLevel()) <= 1 ? 2 : 1;
             result = new Sample(h, material, biome.getGrassColor(x, z), biome.getWaterColor());
             samples.put(key, result);
-            if (samples.size() > 24000) samples.pollFirstEntry();
+            if (samples.size() > 24000) samples.removeFirst();
             return result;
         }
 
@@ -107,10 +107,14 @@ public final class ExtendedTerrainPreview {
                 if (spacing < 32 && fullyCaptured(tx, tz)) continue;
                 int width = 64 / spacing + 1;
                 var nodes = new Sample[width * width];
+                // Coarse samples are exact grid points, even after the LRU rolls over.
+                int stride = previous == null ? 0 : previous.spacing / spacing;
                 for (int z = 0; z < width; z++) {
                     if (active != this || target != center) return;
                     for (int x = 0; x < width; x++)
-                        nodes[z * width + x] = sample(tx * 64 + spacing * x, tz * 64 + spacing * z);
+                        nodes[z * width + x] = stride > 0 && z % stride == 0 && x % stride == 0
+                                ? previous.samples[(z / stride) * previous.width + x / stride]
+                                : sample(tx * 64 + spacing * x, tz * 64 + spacing * z);
                 }
                 tiles.put(key, new Tile(nodes, spacing, heights.getMinY(), generator.getSeaLevel()));
                 changes.add(key);

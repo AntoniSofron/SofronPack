@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
-      - name: Compare the same camera path with both leaf details enabled
+      - name: Compare both revisions with the same camera rotation and both leaf details enabled
         env:
           BASELINE: ${{ inputs.baseline || '409c0419ba3e9a1359c1645857ab2dcefd56d0ce' }}
         run: |

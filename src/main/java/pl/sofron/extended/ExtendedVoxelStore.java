@@ -8,6 +8,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.block.RenderShape;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -70,16 +71,24 @@ public final class ExtendedVoxelStore {
         return thread;
     });
 
+    // Long.hashCode(pack(x,z)) collapses whole diagonals to x ^ z.
+    // Keep the original packed coordinates for notifications and storage.
+    private record ChunkKey(int x, int z) {
+        @Override public int hashCode() {
+            return x * 0x9e3779b9 + z;
+        }
+    }
+
     private static final class Session {
         final Path file;
         final Path meshDirectory;
-        final ConcurrentHashMap<Long, VoxelChunk> chunks = new ConcurrentHashMap<>();
+        final ConcurrentHashMap<ChunkKey, VoxelChunk> chunks = new ConcurrentHashMap<>();
         final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
         DataOutputStream output;
         int unflushed;
         // These counters are based on actual serialized record lengths.
         // No storage cap and no eviction of unique snapshots.
-        final Map<Long, Integer> latestRecordSizes = new HashMap<>();
+        final Long2IntOpenHashMap latestRecordSizes = new Long2IntOpenHashMap();
         long archiveBytes = 8L, liveBytes = 8L;
         boolean legacyArchive, repackV4;
         final ConcurrentHashMap<Long, VoxelChunk> queuedUpdates = new ConcurrentHashMap<>();
@@ -159,7 +168,7 @@ public final class ExtendedVoxelStore {
                     try { chunk = readPayload(payload); }
                     catch (IOException | IllegalArgumentException ex) { break; }
                     long key = pack(chunk.chunkX(), chunk.chunkZ());
-                    chunks.put(key, chunk);
+                    chunks.put(new ChunkKey(chunk.chunkX(), chunk.chunkZ()), chunk);
                     rememberSize(key, size + 8);
                     lastGood += 8L + size;
                 }
@@ -188,8 +197,7 @@ public final class ExtendedVoxelStore {
         }
 
         private void rememberSize(long key, int size) {
-            Integer previous = latestRecordSizes.put(key, size);
-            liveBytes += size - (previous == null ? 0 : previous);
+            liveBytes += size - latestRecordSizes.put(key, size);
         }
 
         private static void writeRecord(DataOutputStream stream, byte[] data) throws IOException {
@@ -328,11 +336,11 @@ public final class ExtendedVoxelStore {
     public static int count() { Session s = current; return s == null ? 0 : s.chunks.size(); }
     public static boolean has(int x, int z) {
         Session s = current;
-        return s != null && s.chunks.containsKey(pack(x, z));
+        return s != null && s.chunks.containsKey(new ChunkKey(x, z));
     }
     public static VoxelChunk get(int x, int z) {
         Session s = current;
-        return s == null ? null : s.chunks.get(pack(x, z));
+        return s == null ? null : s.chunks.get(new ChunkKey(x, z));
     }
     public static Long pollChanged() {
         Session s = current;
@@ -341,11 +349,11 @@ public final class ExtendedVoxelStore {
     public static synchronized boolean put(VoxelChunk voxel) {
         Session s = current;
         if (s == null) return false;
-        long id = pack(voxel.chunkX(), voxel.chunkZ());
+        ChunkKey id = new ChunkKey(voxel.chunkX(), voxel.chunkZ());
         VoxelChunk old = s.chunks.get(id);
         if (voxel.same(old)) return false;
         s.chunks.put(id, voxel);
-        s.changed.add(id);
+        s.changed.add(pack(id.x(), id.z()));
         s.queue(voxel);
         return true;
     }

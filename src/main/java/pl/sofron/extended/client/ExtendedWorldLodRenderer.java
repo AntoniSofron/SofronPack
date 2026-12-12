@@ -676,8 +676,10 @@ public final class ExtendedWorldLodRenderer {
             // Intermediate tiles change as each of their 16 chunks is captured.
             // Keep these meshes on the GPU; persist only fully captured tiles.
             boolean cacheable = meshCache != null && captured == TILE * TILE;
-            boolean restore = !refreshedPreview && (cacheable
-                    || ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, savedDetail));
+            // A fully captured tile uses no transient samples. Its fingerprint
+            // already covers real edits, so a preview refresh need not rewrite it.
+            boolean restore = cacheable || (!refreshedPreview
+                    && ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, savedDetail));
             byte[] fingerprint = cacheable || restore ? ExtendedLodMeshFingerprint.of(lightingChunks, materials,settings) : null;
             if (restore) {
                 var restored = ExtendedLodMeshCache.load(meshCache, tx, tz, savedDetail, fingerprint);
