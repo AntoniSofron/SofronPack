@@ -103,6 +103,29 @@ public final class DynamicVoxelField {
         }
         return new Snapshot(x0,y0,z0,packed);
     }
+    /** Patch the retained full image, so even a GPU reallocation can use it directly. */
+    public static List<AsyncStationaryAtlas.Range> updateImage(ByteBuffer image, Snapshot before, Snapshot after) {
+        var ranges = new ArrayList<AsyncStationaryAtlas.Range>();
+        var words = image.order(ByteOrder.nativeOrder()).asIntBuffer();
+        if (before.x0 != after.x0 || before.y0 != after.y0 || before.z0 != after.z0) {
+            words.put(0, after.x0).put(1, after.y0).put(2, after.z0);
+            ranges.add(new AsyncStationaryAtlas.Range(0, 16));
+        }
+        int start = -1;
+        for (int i = 0; i < CELLS; i += 1024) {
+            int end = Math.min(CELLS, i + 1024);
+            int mismatch = java.util.Arrays.mismatch(before.voxels, i, end, after.voxels, i, end);
+            if (mismatch >= 0 && start < 0) start = i + mismatch;
+            if (start < 0 || (mismatch >= 0 && end < CELLS)) continue;
+            int stop = mismatch < 0 ? i : end;
+            while (stop > start && before.voxels[stop - 1] == after.voxels[stop - 1]) stop--;
+            words.put(4 + start, after.voxels, start, stop - start);
+            ranges.add(new AsyncStationaryAtlas.Range(16 + 4 * start, 4 * (stop - start)));
+            start = -1;
+        }
+        return ranges;
+    }
+
     public static void put(ByteBuffer buffer, Snapshot snapshot) {
         buffer.order(ByteOrder.nativeOrder());
         buffer.putInt(snapshot.x0).putInt(snapshot.y0).putInt(snapshot.z0).putInt(SIZE);

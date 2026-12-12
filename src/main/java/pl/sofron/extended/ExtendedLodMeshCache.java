@@ -46,6 +46,12 @@ public final class ExtendedLodMeshCache {
     private static final int VERSION = 2;
     private static final int LEGACY_VERSION = 1;
     private static final int SHUFFLE_QUADS = 1024;
+    // Owned by the mesh and I/O workers. No scratch data escapes into a Packed mesh.
+    private static final class Scratch {
+        final byte[] raw = new byte[SHUFFLE_QUADS * ExtendedPackedQuads.QUAD_BYTES];
+        final byte[] shuffled = new byte[raw.length];
+    }
+    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
     private static final int HASH_BYTES = 32;
     private static final int MAX_PACKED_BYTES = 96 * 1024 * 1024;
     private static final int HEADER_BYTES = 4 * 6 + 8 + HASH_BYTES + 4 * 2;
@@ -182,7 +188,7 @@ public final class ExtendedLodMeshCache {
     /** Lock-free, disk-I/O-free test on the render thread. */
     public static boolean hasSaved(Path root, int tx, int tz, long detail) {
         DirectoryIndex found = index(root);
-        return found != null && found.paths.contains(fileFor(root, tx, tz, detail));
+        return found != null && !found.paths.isEmpty() && found.paths.contains(fileFor(root, tx, tz, detail));
     }
 
     public static boolean exists(Path root) {
@@ -197,6 +203,8 @@ public final class ExtendedLodMeshCache {
     public static Packed load(Path root, int tx, int tz, long detail, byte[] fingerprint) {
         if (root == null || fingerprint.length != HASH_BYTES) return null;
         Path file = fileFor(root, tx, tz, detail);
+        DirectoryIndex known = index(root);
+        if (known.complete && !known.paths.contains(file)) return null;
         if (!Files.isRegularFile(file)) return null;
         try {
             long length = Files.size(file);
@@ -218,7 +226,7 @@ public final class ExtendedLodMeshCache {
 
                 ByteBuffer result = ByteBuffer.allocateDirect(rawBytes).order(ByteOrder.nativeOrder());
                 CRC32 checksum = new CRC32();
-                byte[] staging = new byte[65536];
+                byte[] staging = SCRATCH.get().shuffled;
                 Inflater inflater = new Inflater();
                 try {
                     // All compressed bytes belong to this file, so the stream
@@ -226,7 +234,7 @@ public final class ExtendedLodMeshCache {
                     java.util.zip.InflaterInputStream decoded =
                             new java.util.zip.InflaterInputStream(in, inflater, 65536);
                     int remaining = rawBytes;
-                    byte[] original = version == VERSION ? new byte[SHUFFLE_QUADS * ExtendedPackedQuads.QUAD_BYTES] : null;
+                    byte[] original = SCRATCH.get().raw;
                     while (remaining > 0) {
                         int block = Math.min(remaining, version == VERSION
                                 ? SHUFFLE_QUADS * ExtendedPackedQuads.QUAD_BYTES : staging.length);
@@ -287,8 +295,8 @@ public final class ExtendedLodMeshCache {
 
                 CRC32 checksum = new CRC32();
                 Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION);
-                byte[] input = new byte[SHUFFLE_QUADS * ExtendedPackedQuads.QUAD_BYTES];
-                byte[] shuffled = new byte[input.length];
+                byte[] input = SCRATCH.get().raw;
+                byte[] shuffled = SCRATCH.get().shuffled;
                 try {
                     // Deflater may correctly consume input without producing
                     // bytes yet; let DeflaterOutputStream handle that state

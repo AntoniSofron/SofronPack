@@ -16,9 +16,8 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import java.util.HashMap;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.HashSet;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.PriorityQueue;
@@ -30,7 +29,6 @@ import java.util.concurrent.Executors;
 import pl.sofron.extended.ExtendedSurfaceMesh;
 import pl.sofron.extended.ExtendedVolumeMesh;
 import pl.sofron.extended.ExtendedTerrainPreview;
-import java.util.Set;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses;
 import net.caffeinemc.mods.sodium.client.render.chunk.terrain.TerrainRenderPass;
@@ -91,11 +89,11 @@ public final class ExtendedWorldLodRenderer {
     private static final ExtendedVoxelAtlas ATLAS = new ExtendedVoxelAtlas();
     private static final int MAX_QUADS = ExtendedVoxelMesher.MAX_QUADS;
     private static final Long2ObjectOpenHashMap<GpuTile> MESHES = new Long2ObjectOpenHashMap<>();
-    private static final Set<Long> DIRTY = new HashSet<>();
+    private static final LongOpenHashSet DIRTY = new LongOpenHashSet();
     // Transient terrain predictions do not have a persistent world fingerprint.
     // If a newer preview arrives, rebuild it rather than replaying an older
     // preview mesh that had the same captured voxel neighbours.
-    private static final Set<Long> REFRESHED_PREVIEWS = new HashSet<>();
+    private static final LongOpenHashSet REFRESHED_PREVIEWS = new LongOpenHashSet();
 
     private record Candidate(long key, int priority, long distance, boolean cached) {}
     // On re-entry show *already rendered* areas before building new terrain.
@@ -109,7 +107,7 @@ public final class ExtendedWorldLodRenderer {
             Comparator.comparing((Candidate c) -> !c.cached())
                     .thenComparingLong(Candidate::distance).thenComparingInt(Candidate::priority));
     private static boolean scheduleReductionNext;
-    private static final Set<Long> queued = new HashSet<>();
+    private static final LongOpenHashSet queued = new LongOpenHashSet();
     private static float queueLookX, queueLookZ;
     private static int queueX = Integer.MIN_VALUE, queueZ;
     private static final Matrix4f clipFromWorld = new Matrix4f();
@@ -138,10 +136,10 @@ public final class ExtendedWorldLodRenderer {
             pl.sofron.extended.ExtendedWorldPrefetch.spiralOffsets(FAR / TILE + 1);
     private static final long HORIZON_SCAN_TIME_NS = 1_500_000L;
     private static boolean horizonScanning, horizonAgain, horizonForce;
-    private static int horizonCursor, horizonAnchorTX, horizonAnchorTZ;
-    private static final ArrayDeque<Long> expiredMeshes = new ArrayDeque<>();
-    private static final ArrayDeque<Long> expiredDirty = new ArrayDeque<>();
-    private static final ArrayList<Long> reprioritize = new ArrayList<>();
+    private static int horizonCursor, horizonLimit, horizonAnchorTX, horizonAnchorTZ;
+    private static final LongArrayList expiredMeshes = new LongArrayList();
+    private static final LongArrayList expiredDirty = new LongArrayList();
+    private static final LongArrayList reprioritize = new LongArrayList();
     private static int reprioritizeCursor;
     private static final Long2IntOpenHashMap readyColumns = new Long2IntOpenHashMap();
     private static int readyCursor;
@@ -246,27 +244,35 @@ public final class ExtendedWorldLodRenderer {
 
         // Publish surface changes to the GPU gradually; do not iterate every
         // saved chunk or upload the whole LOD mesh when one surface changes.
+        // Leave bursts queued for the next frame. Both sources always make progress.
+        long changesStart = System.nanoTime();
+        int halo = lightingSettings.halo();
         for (int i = 0; i < 2048; i++) {
+            if (i > 0 && (i & 31) == 0 && System.nanoTime() - changesStart >= 600_000L) break;
             Long changed = ExtendedVoxelStore.pollChanged();
             if (changed == null) break;
             int x = (int)(changed >> 32), z = (int)(long)changed;
-            int tx = Math.floorDiv(x, TILE), tz = Math.floorDiv(z, TILE);
-            for (int nz = Math.floorDiv(z - lightingSettings.halo(), TILE); nz <= Math.floorDiv(z + lightingSettings.halo(), TILE); nz++)
-                for (int nx = Math.floorDiv(x - lightingSettings.halo(), TILE); nx <= Math.floorDiv(x + lightingSettings.halo(), TILE); nx++)
+            for (int nz = Math.floorDiv(z - halo, TILE); nz <= Math.floorDiv(z + halo, TILE); nz++)
+                for (int nx = Math.floorDiv(x - halo, TILE); nx <= Math.floorDiv(x + halo, TILE); nx++)
                     if (nx >= minTX && nx <= maxTX && nz >= minTZ && nz <= maxTZ)
                         markDirty(ExtendedVoxelStore.pack(nx, nz));
         }
         for (int i = 0; i < 256; i++) {
+            if (i > 0 && (i & 15) == 0 && System.nanoTime() - changesStart >= 800_000L) break;
             Long key = ExtendedTerrainPreview.pollChanged();
             if (key == null) break;
             int x = (int)(key >> 32), z = (int)(long)key;
             if (x >= minTX && x <= maxTX && z >= minTZ && z <= maxTZ) {
-                REFRESHED_PREVIEWS.add(key);
+                REFRESHED_PREVIEWS.add(key.longValue());
                 markDirty(key);
             }
         }
         try {
-            finishMeshes(minTX, maxTX, minTZ, maxTZ, cx, cz);
+            try {
+                finishMeshes(minTX, maxTX, minTZ, maxTZ, cx, cz);
+            } finally {
+                if (geometryArena != null) geometryArena.submitUploads();
+            }
             ensureIndices();
             // Pick the nearest visible dirty tile. Random HashSet iteration
             // caused important close LOD chunks to appear after far-off ones.
@@ -293,7 +299,7 @@ public final class ExtendedWorldLodRenderer {
                     scanned++) {
                 if (scanned > 0 && System.nanoTime() - priorityStart >= 1_500_000L)
                     break;
-                enqueue(reprioritize.get(reprioritizeCursor++));
+                enqueue(reprioritize.getLong(reprioritizeCursor++));
             }
             if (reprioritizeCursor >= reprioritize.size()) {
                 reprioritize.clear();
@@ -302,6 +308,8 @@ public final class ExtendedWorldLodRenderer {
             long meshDeadline = System.nanoTime() + FRAME_MESH_BUDGET_NS;
             int freshJobs = 0;
             for (int rebuilt = 0; rebuilt < JOBS_PER_FRAME && pending.size() < MAX_PENDING; ) {
+                // Stale candidates after a camera move also consume the budget.
+                if (System.nanoTime() >= meshDeadline) break;
                 var candidate = pollCandidate();
                 if (candidate == null) break;
                 long key = candidate.key();
@@ -320,8 +328,6 @@ public final class ExtendedWorldLodRenderer {
                 scheduleTile(tx, tz, cx, cz);
                 rebuilt++;
                 if (!cached) freshJobs++;
-                // The shared arena reuses freed space; no fixed tile eviction.
-                if (System.nanoTime() >= meshDeadline) break;
             }
         } catch (RuntimeException | LinkageError problem) {
             System.err.println("[SofronPack] Extended World GPU preparation failed: "
@@ -336,6 +342,10 @@ public final class ExtendedWorldLodRenderer {
         horizonAgain = false;
         horizonForce = force;
         horizonCursor = 0;
+        // Each spiral ring completes a square. Keep the extra border ring
+        // for cameras between tile centres, and freeze this scan's extent.
+        int side = 2 * (meshRadius / TILE + 1) + 1;
+        horizonLimit = Math.min(HORIZON_ORDER.length, side * side);
         horizonAnchorTX = Math.floorDiv(cx, TILE);
         horizonAnchorTZ = Math.floorDiv(cz, TILE);
     }
@@ -344,7 +354,7 @@ public final class ExtendedWorldLodRenderer {
                                     int minTZ, int maxTZ, int cx, int cz, int distance) {
         if (!horizonScanning) return;
         long start = System.nanoTime();
-        for (int scanned = 0; horizonCursor < HORIZON_ORDER.length
+        for (int scanned = 0; horizonCursor < horizonLimit
                 && scanned < HORIZON_TILES_PER_FRAME; scanned++) {
             if (scanned > 0 && System.nanoTime() - start >= HORIZON_SCAN_TIME_NS)
                 break;
@@ -363,7 +373,7 @@ public final class ExtendedWorldLodRenderer {
                 markDirty(key);
             }
         }
-        if (horizonCursor >= HORIZON_ORDER.length) {
+        if (horizonCursor >= horizonLimit) {
             horizonScanning = false;
             if (horizonAgain)
                 beginHorizonScan(cx, cz, false);
@@ -375,17 +385,19 @@ public final class ExtendedWorldLodRenderer {
         for (int retired = 0; retired < 128; retired++) {
             if (retired > 0 && System.nanoTime() - start >= 1_500_000L) break;
             if (!expiredMeshes.isEmpty()) {
-                long key = expiredMeshes.removeFirst();
+                long key = expiredMeshes.removeLong(expiredMeshes.size() - 1);
                 int tx = (int)(key >> 32), tz = (int)key;
                 if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ) {
                     GpuTile tile = MESHES.remove(key);
                     if (tile != null) tile.close();
                 }
             } else if (!expiredDirty.isEmpty()) {
-                long key = expiredDirty.removeFirst();
+                long key = expiredDirty.removeLong(expiredDirty.size() - 1);
                 int tx = (int)(key >> 32), tz = (int)key;
-                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ)
+                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ) {
                     DIRTY.remove(key);
+                    REFRESHED_PREVIEWS.remove(key);
+                }
             } else {
                 break;
             }

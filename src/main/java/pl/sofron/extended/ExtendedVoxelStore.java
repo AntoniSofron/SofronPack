@@ -487,7 +487,8 @@ public final class ExtendedVoxelStore {
     }
 
     static byte[] payload(VoxelChunk chunk) throws IOException {
-        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        int estimate = 32 + chunk.deflated().length + 24 * chunk.palette().length;
+        try (ByteArrayOutputStream bytes = new ByteArrayOutputStream(estimate);
              DataOutputStream out = new DataOutputStream(bytes)) {
             out.writeInt(chunk.chunkX());
             out.writeInt(chunk.chunkZ());

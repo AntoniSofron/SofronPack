@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import pl.sofron.extended.ExtendedPackedQuads;
 
 /**
@@ -21,6 +22,16 @@ public final class ExtendedGpuGeometryArena implements AutoCloseable {
     private static final int PAGE_BYTES = 4 * 1024 * 1024;
     private final GpuDevice device;
     private final ArrayList<Page> pages = new ArrayList<>();
+    private CommandEncoder uploads;
+
+    /** All writes target regions retained by the new tiles or staged upload. */
+    void submitUploads() {
+        if (uploads == null) return;
+        CommandEncoder batch = uploads;
+        uploads = null;
+        batch.submit();
+    }
+
     private long liveBytes;
     private long residentBytes;
 
@@ -72,9 +83,8 @@ public final class ExtendedGpuGeometryArena implements AutoCloseable {
             int length = source.remaining();
             if (released || destinationOffset < 0 || length == 0 || length > size - destinationOffset)
                 throw new IllegalArgumentException("Bad packed quad upload");
-            var encoder = device.createCommandEncoder();
-            encoder.writeToBuffer(page.buffer.slice(offset + destinationOffset, length), source);
-            encoder.submit();
+            if (uploads == null) uploads = device.createCommandEncoder();
+            uploads.writeToBuffer(page.buffer.slice(offset + destinationOffset, length), source);
         }
 
         @Override public void close() {

@@ -4,10 +4,10 @@ on:
     inputs:
       baseline:
         description: Baseline revision
-        default: 8bcfa862e1f0504854ddebf94db58c79082149c6
+        default: 409c0419ba3e9a1359c1645857ab2dcefd56d0ce
         required: true
   push:
-    branches: [main]
+    branches: [main, "optimization/**"]
     paths: ['.github/workflows/lod-comparison.yml']
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           gradle-version: '9.8.0'
       - name: Compare the same camera path with both leaf details enabled
         env:
-          BASELINE: ${{ inputs.baseline || '8bcfa862e1f0504854ddebf94db58c79082149c6' }}
+          BASELINE: ${{ inputs.baseline || '409c0419ba3e9a1359c1645857ab2dcefd56d0ce' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1
