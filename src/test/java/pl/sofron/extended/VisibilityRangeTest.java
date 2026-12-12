@@ -29,6 +29,22 @@ class VisibilityRangeTest {
         }
     }
 
+    @Test void undergroundRestoresPreviousHorizonWithoutHeightSteps() {
+        for (float surface : new float[]{4,16,32,48,64,128}) {
+            assertEquals(surface, VisibilityRange.atHeight(surface, 140));
+            assertEquals(surface, VisibilityRange.atHeight(surface, 60));
+            assertEquals((128 + surface) / 2, VisibilityRange.atHeight(surface, 30));
+            assertEquals(128f, VisibilityRange.atHeight(surface, 0));
+            assertEquals(128f, VisibilityRange.atHeight(surface, -64));
+        }
+        double previous = 0;
+        for (int i = 0; i <= 600; i++) {
+            double weight = VisibilityRange.surfaceWeight(i / 10.0);
+            assertTrue(weight >= previous && weight - previous < .003);
+            previous = weight;
+        }
+    }
+
     @Test void transitionIsContinuousAcrossReversalsAndFrameRates() {
         var a = new VisibilityRange();
         var b = new VisibilityRange();

@@ -49,7 +49,7 @@ public abstract class ExtendedWorldFogMixin {
             return;
         }
 
-        float end = pl.sofron.extended.client.WorldVisibility.update(level, camera.blockPosition(),
+        float end = pl.sofron.extended.client.WorldVisibility.update(level, camera.blockPosition(), camera.position().y,
                 deltaTracker.getGameTimeDeltaPartialTick(false));
         float handoff = pl.sofron.extended.ExtendedLodHandoff.nearStartChunks(renderDistanceInChunks) * 16f;
         fog.renderDistanceStart = Math.min(handoff, end - 1f);

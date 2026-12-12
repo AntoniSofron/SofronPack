@@ -209,7 +209,8 @@ public final class AtmospherePresets {
         // Weather strength is global, including in dry biomes where raindrops
         // are not rendered. A thunderstorm can therefore produce desert haze.
         double weather = AtmosphereFogMath.stormStrength(
-                level.getRainLevel(partialTick), level.getThunderLevel(partialTick));
+                level.getRainLevel(partialTick), level.getThunderLevel(partialTick))
+                * pl.sofron.extended.VisibilityRange.surfaceWeight(camera.position().y);
         long time = level.getOverworldClockTime();
         double start = 0, end = 0;
         double baseStart = fog.environmentalStart;

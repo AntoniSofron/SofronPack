@@ -14,6 +14,16 @@ public final class VisibilityRange {
         return clear * precipitation * (1f - .5f * Math.clamp(thunder, 0f, 1f));
     }
 
+    /** Smoothstep of the interpolated camera height, with zero slope at both limits. */
+    public static double surfaceWeight(double cameraY) {
+        double t = Math.clamp(cameraY / 60.0, 0.0, 1.0);
+        return t * t * (3 - 2 * t);
+    }
+
+    public static float atHeight(float surfaceChunks, double cameraY) {
+        return (float)(ExtendedLodFog.END + (surfaceChunks - ExtendedLodFog.END) * surfaceWeight(cameraY));
+    }
+
     /** Frame-rate independent, including reversals and /time set jumps. */
     public float advance(float target, double seconds) {
         if (!Double.isFinite(current)) current = target;
