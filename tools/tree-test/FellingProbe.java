@@ -23,6 +23,7 @@ public final class FellingProbe {
                     + "minecraft:dark_oak minecraft:pale_oak minecraft:poplar minecraft:cherry minecraft:mangrove "
                     + "sofronpack:pine sofronpack:apple sofronpack:fir sofronpack:chestnut sofronpack:palm "
                     + "sofronpack:cypress sofronpack:redwood minecraft:crimson minecraft:warped").split(" ")) {
+                System.out.println("Testing felling " + id);
                 boolean fungus = id.endsWith("crimson") || id.endsWith("warped");
                 var log = b.getValue(Identifier.parse(id + (fungus ? "_stem" : "_log")));
                 var leaves = fungus ? (id.endsWith("crimson") ? Blocks.NETHER_WART_BLOCK : Blocks.WARPED_WART_BLOCK)

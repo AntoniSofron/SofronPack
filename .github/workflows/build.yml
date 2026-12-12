@@ -61,6 +61,9 @@ jobs:
       - name: Debug logs
         if: failure()
         run: |
+          grep "Testing felling " wild-rice-smoke.log || true
+          grep -A25 "Encountered an unexpected exception" wild-rice-smoke.log || true
+          head -45 run/crash-reports/*server.txt || true
           if [ -f wild-rice-smoke.log ]; then tail -n 150 wild-rice-smoke.log; fi
           if [ -f run/logs/latest.log ]; then tail -n 150 run/logs/latest.log; fi
       - name: Read version
