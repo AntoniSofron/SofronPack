@@ -14,7 +14,7 @@ public final class WorldVisibility {
     private static volatile float blocks = 2048f;
     private WorldVisibility() {}
 
-    public static float update(ClientLevel level, BlockPos pos, float partialTick) {
+    public static float update(ClientLevel level, BlockPos pos, double cameraY, float partialTick) {
         long now = System.nanoTime();
         if (world.get() != level) {
             world = new WeakReference<>(level);
@@ -25,7 +25,7 @@ public final class WorldVisibility {
         boolean snow = rain > 0 && level.getPrecipitationAt(pos) == Biome.Precipitation.SNOW;
         float target = VisibilityRange.target(level.getOverworldClockTime(), rain,
                 level.getThunderLevel(partialTick), snow);
-        float chunks = range.advance(target, Math.clamp((now - last) * 1e-9, 0d, .25d));
+        float chunks = range.advance(VisibilityRange.atHeight(target, cameraY), Math.clamp((now - last) * 1e-9, 0d, .25d));
         last = now;
         VisibilityRange.publish(chunks);
         blocks = chunks * 16;

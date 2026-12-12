@@ -91,7 +91,7 @@ float sofronVolumeFogAtDistance(vec3 relative, float distanceChunks,
     float nearFade = sofronVolumetricNearFade(distanceChunks);
     if (nearFade <= 0.0) return 0.0;
     float base = sofronExtendedFog(distanceChunks, sofronFogStrength(environmentalEnd));
-    base = mix(base, 1.0, sofronAltitudeFogBonus(environmentalStart));
+    base = clamp(base + sofronAltitudeFogBonus(environmentalStart), 0.0, 1.0);
     if (base <= 0.0 || base >= 1.0) return base * nearFade;
     float h = clamp(relative.y / 384.0, -1.0, 1.0);
     float density = abs(h) < 0.01 ? 1.0 - 0.5 * h : (1.0 - exp(-h)) / h;
