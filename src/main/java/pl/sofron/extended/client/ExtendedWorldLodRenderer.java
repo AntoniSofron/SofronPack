@@ -77,7 +77,7 @@ public final class ExtendedWorldLodRenderer {
     private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh();
     private static pl.sofron.extended.LodRgbLighting.Builder lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();
     private static ExtendedVolumeMesh volumes = new ExtendedVolumeMesh();
-    private record Pending(long detail, CompletableFuture<ExtendedLodMeshCache.Packed> result) {}
+    private record Pending(long detail, CompletableFuture<ExtendedLodMeshCache.Packed> result, boolean firstSurface) {}
     // Only one replacement region is staged at a time. Its old tile stays drawable.
     private static ExtendedGpuGeometryArena.Region stagedRegion;
     private static long stagedKey;
@@ -99,7 +99,8 @@ public final class ExtendedWorldLodRenderer {
     // On re-entry show *already rendered* areas before building new terrain.
     // With cache misses, preserve the original distance/stage ordering.
     private static final PriorityQueue<Candidate> candidates = new PriorityQueue<>(
-            Comparator.comparing((Candidate c) -> !c.cached())
+            Comparator.comparingInt((Candidate c) -> c.priority() & 1) // fill gaps before refinement
+                    .thenComparing(c -> !c.cached())
                     .thenComparingInt(Candidate::priority).thenComparingLong(Candidate::distance));
     // Cached meshes need to shrink as the player travels AWAY from them, even
     // when those chunks are behind the camera and are no longer in the view cone.
@@ -367,7 +368,7 @@ public final class ExtendedWorldLodRenderer {
             long key = ExtendedVoxelStore.pack(tx, tz);
             GpuTile current = MESHES.get(key);
             long detail = detailAt(tx, tz, cx, cz);
-            if ((current == null || horizonForce || current.detail() != detail)
+            if ((current == null || horizonForce || current.detail() != detail || DIRTY.contains(key))
                     && (hasChunkData(tx, tz)
                         || ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, detail))) {
                 markDirty(key);
@@ -664,12 +665,12 @@ public final class ExtendedWorldLodRenderer {
         var surface = surfaces;
         var volume = volumes;
         var lights = lightBuilder;
-        boolean firstSurface = preview && real > 0 && real < TILE * TILE;
-        if (firstSurface) detail = previewDetailAt(tx, tz, cx, cz);
+        boolean firstSurface = preview && real > 0;
+        // Look up the final detail first, even if the fallback is a coarse surface.
         // The first terrain preview is intentionally 4x4 near the camera,
         // but 8x8 beyond 96 chunks: even a transient preview must respect
         // the very coarse farthest display ring.
-        long resolution = real == 0 ? previewDetailAt(tx, tz, cx, cz) : detail;
+        long resolution = firstSurface || real == 0 ? previewDetailAt(tx, tz, cx, cz) : detail;
         int captured = real;
         long savedDetail = detail;
         var task = CompletableFuture.supplyAsync(() -> {
@@ -719,8 +720,8 @@ public final class ExtendedWorldLodRenderer {
             var ready = new ExtendedLodMeshCache.Packed(packed, result.quads());
             // Render the finished tile immediately; compress and write its
             // persistent cache on a separate bounded low-priority I/O worker.
-            if (cacheable) ExtendedLodMeshCache.saveDeferred(meshCache, tx, tz, savedDetail, fingerprint, ready);
-            if (cacheable && !loggedFirstDiskSave) {
+            if (cacheable && !firstSurface) ExtendedLodMeshCache.saveDeferred(meshCache, tx, tz, savedDetail, fingerprint, ready);
+            if (cacheable && !firstSurface && !loggedFirstDiskSave) {
                 loggedFirstDiskSave = true;
                 System.out.println("[SofronPack] Persistent LOD: queued compressed mesh save");
             }
@@ -728,7 +729,7 @@ public final class ExtendedWorldLodRenderer {
         }, WORKER);
         // Keep the actual per-chunk detail map even for completely generated
         // tiles. The previous -2 sentinel permanently locked them at 1x1.
-        pending.put(key, new Pending(detail, task));
+        pending.put(key, new Pending(detail, task, firstSurface));
     }
 
     private static void finishMeshes(int minX, int maxX, int minZ, int maxZ, int cx, int cz) {
@@ -819,6 +820,8 @@ public final class ExtendedWorldLodRenderer {
                 REFRESHED_PREVIEWS.remove(key);
             }
             if (job.detail != detailAt(tx, tz, cx, cz)) markDirty(key);
+            // Equal sampling resolution does not mean the surface includes caves and overhangs.
+            else if (job.firstSurface && !mesh.fromDisk()) markDirty(key);
             if (!loggedFirstUpload) {
                 loggedFirstUpload = true;
                 System.out.println("[SofronPack] Textured Extended World LOD GPU tile uploaded: "

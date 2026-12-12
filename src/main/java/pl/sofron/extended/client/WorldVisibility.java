@@ -25,9 +25,11 @@ public final class WorldVisibility {
         boolean snow = rain > 0 && level.getPrecipitationAt(pos) == Biome.Precipitation.SNOW;
         float target = VisibilityRange.target(level.getOverworldClockTime(), rain,
                 level.getThunderLevel(partialTick), snow);
-        float chunks = range.advance(VisibilityRange.atHeight(target, cameraY), Math.clamp((now - last) * 1e-9, 0d, .25d));
+        float destination = VisibilityRange.atHeight(target, cameraY);
+        float chunks = range.advance(destination, Math.clamp((now - last) * 1e-9, 0d, .25d));
         last = now;
-        VisibilityRange.publish(chunks);
+        // Prepare ahead of a widening horizon and retain the visible band while it shrinks.
+        VisibilityRange.publish(chunks, destination);
         blocks = chunks * 16;
         return blocks;
     }

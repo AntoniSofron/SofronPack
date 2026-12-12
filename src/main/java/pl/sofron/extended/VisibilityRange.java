@@ -32,7 +32,8 @@ public final class VisibilityRange {
         return (float)current;
     }
 
-    public static void publish(float chunks) {
+    public static void publish(float visible, float destination) {
+        float chunks = Math.max(visible, destination);
         // Buffer the next tile before it enters view. Never quantize the visible fade.
         preparation = Math.min(128, 4 * ((int)Math.ceil(chunks / 4) + 1));
     }

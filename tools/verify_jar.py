@@ -237,7 +237,7 @@ with zipfile.ZipFile(jar) as z:
     renderer_source = pathlib.Path(
         "src/main/java/pl/sofron/extended/client/ExtendedWorldLodRenderer.java").read_text()
     assert "levels[i] = ExtendedLodLevels.ringForChunk(chunkX, chunkZ, cx, cz)" in renderer_source
-    assert "new Pending(detail, task)" in renderer_source
+    assert "new Pending(detail, task, firstSurface)" in renderer_source
     assert "new Pending(captured == TILE * TILE ? -2 : detail, task)" not in renderer_source
     assert "current.detail() != detail" in renderer_source
     assert "scanHorizon(meshCache" in renderer_source
@@ -245,6 +245,9 @@ with zipfile.ZipFile(jar) as z:
     assert "ExtendedTerrainPreview.hasTiles()" in renderer_source
     terrain_preview = pathlib.Path(
         "src/main/java/pl/sofron/extended/ExtendedTerrainPreview.java").read_text()
+    assert "previous.radius != radius" in terrain_preview
+    assert "if (cacheable && !firstSurface) ExtendedLodMeshCache.saveDeferred" in renderer_source
+    assert "job.firstSurface && !mesh.fromDisk()" in renderer_source
     assert "class Overview" not in terrain_preview
     assert "for (int spacing = 32; spacing >= 8" in terrain_preview
     assert "HORIZON_TILES_PER_FRAME = 128" in renderer_source

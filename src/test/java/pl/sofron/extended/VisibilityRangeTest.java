@@ -4,6 +4,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class VisibilityRangeTest {
+    @Test void prepareBeforeFogOpensAndKeepVisibleTilesDuringContraction() {
+        var range = new VisibilityRange();
+        range.advance(32, 0);
+        float visible = range.advance(128, 1d / 60);
+        assertTrue(visible < 36);
+        VisibilityRange.publish(visible, 128);
+        assertEquals(128, VisibilityRange.preparationChunks());
+        VisibilityRange.publish(63, 16);
+        assertEquals(68, VisibilityRange.preparationChunks());
+        VisibilityRange.publish(16, 16);
+        assertEquals(20, VisibilityRange.preparationChunks());
+        VisibilityRange.publish(16, 48);
+        assertEquals(52, VisibilityRange.preparationChunks());
+    }
+
     @Test void allHoursAndWeather() {
         int[] clear = {48,64,128,64,48,32,32,32};
         for (int tick = -24000; tick < 48000; tick += 1000) {

@@ -68,10 +68,10 @@ public final class ExtendedTerrainPreview {
         final ConcurrentLinkedQueue<Long> changes = new ConcurrentLinkedQueue<>();
         final Long2ObjectLinkedOpenHashMap<Sample> samples = new Long2ObjectLinkedOpenHashMap<>(2048);
         NoiseBiomeResolver biomes;
-        volatile long center = Long.MIN_VALUE;
-        volatile long completedCenter = Long.MIN_VALUE;
+        // A fog expansion must interrupt fine sampling even at a stationary camera.
+        private record Request(long center, int radius) {}
+        volatile Request requested, completed;
         volatile boolean running, failed;
-        volatile int completedRadius;
         Session(ServerLevel level) {
             this.level = level;
             generator = level.getChunkSource().getGenerator();
@@ -93,9 +93,9 @@ public final class ExtendedTerrainPreview {
             return result;
         }
 
-        void refine(long target, int cx, int cz, int spacing, int radius) {
+        void refine(Request target, int cx, int cz, int spacing, int radius) {
             for (long offset : ORDER) {
-                if (active != this || target != center) return;
+                if (active != this || target != requested) return;
                 int dx = (int)(offset >> 32), dz = (int)offset;
                 if (Math.max(Math.abs(dx), Math.abs(dz)) > radius) return;
                 // Spend the densest height probes inside the first 48 chunks.
@@ -110,7 +110,7 @@ public final class ExtendedTerrainPreview {
                 // Coarse samples are exact grid points, even after the LRU rolls over.
                 int stride = previous == null ? 0 : previous.spacing / spacing;
                 for (int z = 0; z < width; z++) {
-                    if (active != this || target != center) return;
+                    if (active != this || target != requested) return;
                     for (int x = 0; x < width; x++)
                         nodes[z * width + x] = stride > 0 && z % stride == 0 && x % stride == 0
                                 ? previous.samples[(z / stride) * previous.width + x / stride]
@@ -130,20 +130,17 @@ public final class ExtendedTerrainPreview {
         void generate() {
             try {
                 if (biomes == null) biomes = generator.getBiomeSource().createCachingResolver(random);
-                long target;
+                Request target;
                 do {
-                    target = center;
-                    int cx = (int)(target >> 32), cz = (int)target;
+                    target = requested;
+                    int cx = (int)(target.center >> 32), cz = (int)target.center;
                     tiles.keySet().removeIf(k -> Math.abs((int)(k >> 32) - cx) > RADIUS + 2
                             || Math.abs((int)(long)k - cz) > RADIUS + 2);
-                    int radius = VisibilityRange.preparationChunks() / 4 + 1;
-                    for (int spacing = 32; spacing >= 8 && active == this && target == center; spacing /= 2)
+                    int radius = target.radius;
+                    for (int spacing = 32; spacing >= 8 && active == this && target == requested; spacing /= 2)
                         refine(target, cx, cz, spacing, radius);
-                    if (target == center) {
-                        completedRadius = radius;
-                        completedCenter = target;
-                    }
-                } while (active == this && target != center);
+                    if (target == requested) completed = target;
+                } while (active == this && target != requested);
             } catch (RuntimeException error) {
                 failed = true;
                 System.err.println("[SofronPack] Background horizon sampling: " + error.getMessage());
@@ -159,9 +156,12 @@ public final class ExtendedTerrainPreview {
         Session s = active;
         if (s == null || s.level != level) active = s = new Session(level);
         long center = ExtendedVoxelStore.pack(Math.floorDiv(cx, 4), Math.floorDiv(cz, 4));
-        if (s.failed || (s.center == center && (s.running || (s.completedCenter == center && s.completedRadius >= VisibilityRange.preparationChunks() / 4 + 1)))) return;
-        s.center = center;
-        if (!s.running) {
+        if (s.failed) return;
+        int radius = VisibilityRange.preparationChunks() / 4 + 1;
+        var previous = s.requested;
+        if (previous == null || previous.center != center || previous.radius != radius)
+            s.requested = new Session.Request(center, radius);
+        if (!s.running && s.completed != s.requested) {
             s.running = true;
             WORK.execute(s::generate);
         }
