@@ -27,9 +27,10 @@ public final class TreeFelling {
     private record Species(Block log, Block wood, Block leaves, boolean fungus) {
         boolean trunk(BlockState s) { return s.is(log) || s.is(wood); }
         boolean crown(BlockState s) {
-            if (s.is(leaves)) return !s.getValueOrElse(BlockStateProperties.PERSISTENT, false);
-            return log == Blocks.OAK_LOG && (s.is(Blocks.AZALEA_LEAVES) || s.is(Blocks.FLOWERING_AZALEA_LEAVES))
-                    && !s.getValueOrElse(BlockStateProperties.PERSISTENT, false);
+            if (s.getValueOrElse(BlockStateProperties.PERSISTENT, false)) return false;
+            if (s.is(leaves)) return true;
+            if (log == Blocks.POPLAR_LOG) return s.is(Blocks.RED_POPLAR_LEAVES) || s.is(Blocks.ORANGE_POPLAR_LEAVES);
+            return log == Blocks.OAK_LOG && (s.is(Blocks.AZALEA_LEAVES) || s.is(Blocks.FLOWERING_AZALEA_LEAVES));
         }
     }
     private static final Map<Block, Species> TYPES = new IdentityHashMap<>();
@@ -40,10 +41,11 @@ public final class TreeFelling {
     private static final ArrayDeque<Decay> DECAY = new ArrayDeque<>();
 
     public static void register() {
-        for (String name : "oak birch spruce jungle acacia dark_oak cherry mangrove pale_oak poplar".split(" "))
+        for (String name : "oak birch spruce jungle acacia dark_oak cherry mangrove pale_oak".split(" "))
             addTree("minecraft", name);
         for (String name : "apple chestnut pine fir redwood palm cypress".split(" "))
             addTree("sofronpack", name);
+        add(new Species(Blocks.POPLAR_LOG, Blocks.POPLAR_WOOD, Blocks.YELLOW_POPLAR_LEAVES, false));
         add(new Species(Blocks.CRIMSON_STEM, Blocks.CRIMSON_HYPHAE, Blocks.NETHER_WART_BLOCK, true));
         add(new Species(Blocks.WARPED_STEM, Blocks.WARPED_HYPHAE, Blocks.WARPED_WART_BLOCK, true));
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {

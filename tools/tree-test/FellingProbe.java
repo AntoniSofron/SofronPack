@@ -26,6 +26,7 @@ public final class FellingProbe {
                 boolean fungus = id.endsWith("crimson") || id.endsWith("warped");
                 var log = b.getValue(Identifier.parse(id + (fungus ? "_stem" : "_log")));
                 var leaves = fungus ? (id.endsWith("crimson") ? Blocks.NETHER_WART_BLOCK : Blocks.WARPED_WART_BLOCK)
+                        : id.equals("minecraft:poplar") ? Blocks.ORANGE_POPLAR_LEAVES
                         : b.getValue(Identifier.parse(id + "_leaves"));
                 if (log == Blocks.AIR || leaves == Blocks.AIR) throw new AssertionError(id);
                 for (int i = -1; i <= 2; i++) w.setBlockAndUpdate(p.above(i), log.defaultBlockState());
