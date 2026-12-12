@@ -72,7 +72,7 @@ public final class TreeFelling {
     }
 
     private static void add(Species type) {
-        if (type.log == Blocks.AIR || type.leaves == Blocks.AIR) return;
+        if (type.log == Blocks.AIR || type.leaves == Blocks.AIR) throw new IllegalStateException("Missing tree blocks: " + type);
         TYPES.put(type.log, type);
         if (type.wood != Blocks.AIR) TYPES.put(type.wood, type);
     }
