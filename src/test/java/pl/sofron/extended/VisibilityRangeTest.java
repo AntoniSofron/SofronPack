@@ -1,0 +1,32 @@
+package pl.sofron.extended;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class VisibilityRangeTest {
+    @Test void allHoursAndWeather() {
+        int[] clear = {48,64,128,64,48,32,32,32};
+        for (int tick = -24000; tick < 48000; tick += 1000) {
+            float normal = clear[Math.floorMod(tick, 24000) / 3000];
+            assertEquals(normal, VisibilityRange.target(tick,0,0,true));
+            assertEquals(normal / 2, VisibilityRange.target(tick,1,0,false));
+            assertEquals(normal / 4, VisibilityRange.target(tick,1,0,true));
+            assertEquals(normal / 4, VisibilityRange.target(tick,1,1,false));
+            assertEquals(normal / 8, VisibilityRange.target(tick,1,1,true));
+        }
+    }
+
+    @Test void transitionIsContinuousAcrossReversalsAndFrameRates() {
+        var a = new VisibilityRange();
+        var b = new VisibilityRange();
+        a.advance(128,0);
+        b.advance(128,0);
+        for (int i=0; i<30; i++) a.advance(4,1d/30);
+        for (int i=0; i<144; i++) b.advance(4,1d/144);
+        float halfway = a.advance(4,0);
+        assertEquals(halfway,b.advance(4,0),.0001);
+        assertTrue(halfway > 4 && halfway < 128);
+        assertTrue(a.advance(128,.01) > halfway);
+        assertEquals(4, a.advance(4,20));
+    }
+}

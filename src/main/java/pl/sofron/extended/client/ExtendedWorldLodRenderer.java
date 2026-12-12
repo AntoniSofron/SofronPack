@@ -126,6 +126,7 @@ public final class ExtendedWorldLodRenderer {
     private static long lastMeshIndexGeneration = Long.MIN_VALUE;
     private static int centerX = Integer.MIN_VALUE, centerZ = Integer.MIN_VALUE;
     private static int lastRenderDistance;
+    private static int meshRadius = FAR;
 
     // Never traverse all 4,000+ distant tiles in a single render frame.
     // A full horizon scan is spread over many frames. New camera positions
@@ -218,12 +219,15 @@ public final class ExtendedWorldLodRenderer {
         int cx = ((int)Math.floor(cameraX)) >> 4;
         int cz = ((int)Math.floor(cameraZ)) >> 4;
         int distance = Math.max(2, mc.options.getEffectiveRenderDistance());
-        int minTX = Math.floorDiv(cx - FAR, TILE), maxTX = Math.floorDiv(cx + FAR, TILE);
-        int minTZ = Math.floorDiv(cz - FAR, TILE), maxTZ = Math.floorDiv(cz + FAR, TILE);
+        int radius = pl.sofron.extended.VisibilityRange.preparationChunks();
+        boolean resized = meshRadius != radius;
+        meshRadius = radius;
+        int minTX = Math.floorDiv(cx - radius, TILE), maxTX = Math.floorDiv(cx + radius, TILE);
+        int minTZ = Math.floorDiv(cz - radius, TILE), maxTZ = Math.floorDiv(cz + radius, TILE);
         updateNormalCoverage(mc, cx, cz, distance);
         boolean moved = centerX != cx || centerZ != cz;
         boolean changedDistance = lastRenderDistance != distance;
-        if (moved || changedDistance || indexReady) {
+        if (moved || resized || changedDistance || indexReady) {
             boolean force = centerX == Integer.MIN_VALUE || changedDistance;
             centerX = cx; centerZ = cz; lastRenderDistance = distance;
             if (!horizonScanning) {
@@ -231,7 +235,7 @@ public final class ExtendedWorldLodRenderer {
             } else {
                 horizonAgain = true;
             }
-            if (moved || changedDistance) {
+            if (moved || resized || changedDistance) {
                 // Copy keys only; individual GPU buffers are retired gradually.
                 if (expiredMeshes.isEmpty()) expiredMeshes.addAll(MESHES.keySet());
                 if (expiredDirty.isEmpty()) expiredDirty.addAll(DIRTY);
@@ -407,6 +411,7 @@ public final class ExtendedWorldLodRenderer {
             var mc = Minecraft.getInstance();
             int cameraCX = ((int)Math.floor(camera.x)) >> 4, cameraCZ = ((int)Math.floor(camera.z)) >> 4;
             int distance = Math.max(2, mc.options.getEffectiveRenderDistance());
+            float horizon = WorldVisibility.blocks();
             frustum.set(farProjection.mul(matrices.modelView(), clipFromWorld), false);
             for (var it = MESHES.long2ObjectEntrySet().fastIterator(); it.hasNext();) {
                 var entry = it.next();
@@ -419,7 +424,7 @@ public final class ExtendedWorldLodRenderer {
                 if (!frustum.testAab(x, low, z, x + TILE * 16, high, z + TILE * 16)) continue;
                 float nearestX = Math.max(0f, Math.max(x, -x - TILE * 16));
                 float nearestZ = Math.max(0f, Math.max(z, -z - TILE * 16));
-                if (nearestX * nearestX + nearestZ * nearestZ >= (FAR * 16) * (FAR * 16)) continue;
+                if (nearestX * nearestX + nearestZ * nearestZ >= horizon * horizon) continue;
                 int readyMask = readyColumns.get(key);
                 if (readyMask == 0xffff && insideHandoff(tx, tz, cameraCX, cameraCZ, distance)) continue;
                 if (tile.quads == 0) continue;
@@ -822,7 +827,7 @@ public final class ExtendedWorldLodRenderer {
     private static boolean outsideHorizon(int tx, int tz, int cx, int cz) {
         int dx = Math.max(0, Math.abs(tx * TILE + TILE / 2 - cx) - TILE / 2 - 1);
         int dz = Math.max(0, Math.abs(tz * TILE + TILE / 2 - cz) - TILE / 2 - 1);
-        return dx * dx + dz * dz > FAR * FAR;
+        return dx * dx + dz * dz > meshRadius * meshRadius;
     }
 
     private static boolean hasChunkData(int tx, int tz) {

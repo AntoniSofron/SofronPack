@@ -106,10 +106,16 @@ public final class ExtendedLodFog {
                 ? Math.clamp((start - ENCODED_START_BASE) / ENCODED_ALTITUDE_SCALE, 0f, 1f) : 0f;
     }
 
-    /** Existing 2048..1024 environmental-end weather/cave encoding. */
+    /** Reserved interval outside all terrain ranges. Render end is now free to vary. */
+    public static float environmentalEnd(float strength) {
+        return 9216f - 1024f * Math.clamp(strength, 0f, 1f);
+    }
+
+    public static boolean extended(float end) { return end >= 8192f && end <= 9216f; }
+
     public static float strengthFromEnvironmentalEnd(float endBlocks) {
         return Float.isFinite(endBlocks)
-                ? Math.clamp((2048f - endBlocks) / 1024f, 0f, 1f) : 0f;
+                ? Math.clamp((9216f - endBlocks) / 1024f, 0f, 1f) : 0f;
     }
 
     private static float curve(double d, float[] opacity) {

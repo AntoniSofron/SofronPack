@@ -262,9 +262,13 @@ public final class ExtendedWorldPrefetch {
         int submitted = 0, requestCount = 0, inspected = 0;
         var storage = level.getDataStorage().computeIfAbsent(TicketStorage.TYPE);
         int ticketLevel = ChunkLevel.byStatus(ChunkStatus.FEATURES);
+        // Include the scheduler anchor drift, then reject actual out-of-range requests.
+        int visible = VisibilityRange.preparationChunks();
+        int side = 2 * Math.min(RADIUS, visible + 8) + 1;
+        int limit = side * side;
         // Submit near to far without blocking all later rings on one slow future.
         while (submitted < submitBudget && pending < MAX_PENDING && inspected < 4096) {
-            if (stageIndex >= ExtendedLodStages.count()) {
+            if (cursor >= limit || stageIndex >= ExtendedLodStages.count()) {
                 // All seven bands have been processed. Do not spin through
                 // the 128-chunk world every tick once the cache is complete.
                 if (ticks % 20 != 0) break;
@@ -285,6 +289,7 @@ public final class ExtendedWorldPrefetch {
             inspected++;
             int dx = (int)(offset >> 32), dz = (int)offset;
             int x = scanAnchorX + dx, z = scanAnchorZ + dz;
+            if (Math.abs(x - cx) > visible || Math.abs(z - cz) > visible) continue;
             long key = pack(x, z);
             if (ExtendedVoxelStore.has(x, z) || IN_FLIGHT.contains(key)) continue;
             var loaded = level.getChunkSource().getChunkNow(x, z);

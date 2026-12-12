@@ -18,7 +18,7 @@ import pl.sofron.extended.ExtendedLodFog;
 import pl.sofron.atmosphere.AtmospherePresets;
 
 /**
- * The modern 128-chunk fog remains the authority whenever Extended World
+ * The dynamic horizon remains the authority whenever Extended World
  * renders Overworld terrain in integrated singleplayer. Otherwise, replace
  * vanilla's fog start with the classic-fog source pack's start/3 behaviour.
  * Both paths share one mixin at RETURN, before Sodium snapshots FogData.
@@ -38,7 +38,7 @@ public abstract class ExtendedWorldFogMixin {
         // The uploaded classic-fog pack reduces BOTH starts to one third,
         // leaving the fog end and color unchanged. Apply this after the
         // atmosphere's biome/weather/cave rules, but never to the extended
-        // 128-chunk fog where these fields encode our volumetric parameters.
+        // dynamic fog where these fields encode our volumetric parameters.
         boolean extendedWorld = ExtendedWorldConfig.get().enabled && level != null
                 && pl.sofron.extended.client.RemoteLodCache.canRender(net.minecraft.client.Minecraft.getInstance(), level)
                 && level.dimension().equals(Level.OVERWORLD)
@@ -49,14 +49,10 @@ public abstract class ExtendedWorldFogMixin {
             return;
         }
 
-        // Minecraft's normal terrain disappears completely at the selected
-        // render distance, leaving an unnatural fog wall in front of LODs.
-        // Keep normal chunk loading/simulation untouched while shifting only
-        // this artificial distance fade to the *same* distant-world range.
-        // Real environmental fog end/start still wins in severe conditions.
-        float start = pl.sofron.extended.ExtendedLodHandoff.nearStartChunks(renderDistanceInChunks) * 16f;
-        float end = ExtendedWorldConfig.DISTANT_RADIUS_CHUNKS * 16f;
-        fog.renderDistanceStart = start;
+        float end = pl.sofron.extended.client.WorldVisibility.update(level, camera.blockPosition(),
+                deltaTracker.getGameTimeDeltaPartialTick(false));
+        float handoff = pl.sofron.extended.ExtendedLodHandoff.nearStartChunks(renderDistanceInChunks) * 16f;
+        fog.renderDistanceStart = Math.min(handoff, end - 1f);
         fog.renderDistanceEnd = end;
 
         // Environmental end encodes weather/cave influence (0..1). Start
@@ -65,10 +61,10 @@ public abstract class ExtendedWorldFogMixin {
         // singleplayer Overworld path, including underwater and lava.
         float influence = Math.clamp(AtmospherePresets.distantFogBlend(), 0f, 1f);
         fog.environmentalStart = ExtendedLodFog.environmentalStartForAltitude(camera.position().y);
-        fog.environmentalEnd = end - 1024f * influence;
+        fog.environmentalEnd = ExtendedLodFog.environmentalEnd(influence);
         if (!sofron$logged) {
             sofron$logged = true;
-            System.out.println("[SofronPack] Unified Extended World fog active: normal + LOD terrain, 128 chunks");
+            System.out.println("[SofronPack] Unified Extended World fog active: normal + LOD terrain, " + end / 16f + " chunks");
         }
     }
 }

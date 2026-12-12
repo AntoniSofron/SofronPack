@@ -156,7 +156,9 @@ with zipfile.ZipFile(jar) as z:
     assert b"distanceChunks < 16.0" in shared_shader
     native_shader = z.read("assets/sofronpack/shaders/blocks/block_layer_opaque.fsh")
     assert b"sofronCombinedFog" in native_shader
-    assert b"2047.5" in native_shader
+    assert b"sofronDynamicFog(u_EnvironmentFog.y)" in native_shader
+    assert b"sofronDynamicFog(FogEnvironmentalEnd)" in extended_shader
+    assert b"distanceBlocks >= endBlocks" in shared_shader
     assert "pl/sofron/extended/ExtendedLodHandoff.class" in files
     assert "pl/sofron/extended/ExtendedLodStages.class" in files
     assert "int pass = band * 2" in pathlib.Path(
@@ -273,7 +275,7 @@ with zipfile.ZipFile(jar) as z:
     assert "AtmospherePresets.distantFogBlend()" not in lod_renderer
     fog_mixin_source = pathlib.Path(
         "src/main/java/pl/sofron/extended/mixin/ExtendedWorldFogMixin.java").read_text()
-    assert "fog.renderDistanceStart = start" in fog_mixin_source
+    assert "fog.renderDistanceStart = Math.min(handoff, end - 1f)" in fog_mixin_source
     assert "ExtendedLodHandoff.nearStartChunks(renderDistanceInChunks)" in fog_mixin_source
     assert "AtmospherePresets.distantFogBlend()" in fog_mixin_source
     assert "Unified Extended World fog active" in fog_mixin_source

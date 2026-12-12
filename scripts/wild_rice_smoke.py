@@ -460,6 +460,8 @@ def main():
                 expect("block 15 246 8 minecraft:snow[layers=3]")
                 expect("block 23 246 8 minecraft:short_grass")
                 rcon("setworldspawn 20 246 0")
+                rcon("time set midnight")
+                rcon("weather clear")
             check_slab_torches()
             check_terrace_bands()
             check_snowy_taiga_trees()

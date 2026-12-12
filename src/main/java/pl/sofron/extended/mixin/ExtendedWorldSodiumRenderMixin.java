@@ -29,10 +29,10 @@ public abstract class ExtendedWorldSodiumRenderMixin {
             CameraTransform camera, FogParameters fog, boolean sort,
             RenderPass renderPass, GpuBufferSlice transforms,
             GpuBuffer uniform, OitStage stage, boolean hasWaterMask, CallbackInfo ci) {
-        if (!sofron$loggedSodiumFog && fog.renderEnd() == 2048f &&
+        if (!sofron$loggedSodiumFog && pl.sofron.extended.ExtendedLodFog.extended(fog.environmentalEnd()) &&
                 pl.sofron.extended.ExtendedWorldConfig.get().enabled) {
             sofron$loggedSodiumFog = true;
-            System.out.println("[SofronPack] Sodium terrain fog range confirmed at 2048 blocks");
+            System.out.println("[SofronPack] Sodium terrain fog range confirmed at " + fog.renderEnd() + " blocks");
         }
         ExtendedWorldLodRenderer.render(renderPass, matrices, terrainPass, camera,
                 ((LevelRendererExtension) Minecraft.getInstance().levelRenderer).sodium$getTerrainSampler());

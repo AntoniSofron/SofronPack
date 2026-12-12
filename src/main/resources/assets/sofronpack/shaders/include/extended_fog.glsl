@@ -34,9 +34,12 @@ vec4 sofronClassicSodiumFog(vec4 color, vec2 distances, vec4 fogColor,
 #endif
 }
 
-// 2048 blocks = clear; 1024 blocks = maximal storm/cave influence.
+// Reserved environmental interval identifies the shared terrain pipeline.
+bool sofronDynamicFog(float endBlocks) {
+    return endBlocks >= 8192.0 && endBlocks <= 9216.0;
+}
 float sofronFogStrength(float environmentalEndBlocks) {
-    return clamp((2048.0 - environmentalEndBlocks) / 1024.0, 0.0, 1.0);
+    return clamp((9216.0 - environmentalEndBlocks) / 1024.0, 0.0, 1.0);
 }
 
 // Encoded by ExtendedWorldFogMixin: 256 + 1024 * altitudeBonus.
@@ -88,24 +91,19 @@ float sofronVolumeFogAtDistance(vec3 relative, float distanceChunks,
     float nearFade = sofronVolumetricNearFade(distanceChunks);
     if (nearFade <= 0.0) return 0.0;
     float base = sofronExtendedFog(distanceChunks, sofronFogStrength(environmentalEnd));
-    base = clamp(base + sofronAltitudeFogBonus(environmentalStart), 0.0, 1.0);
+    base = mix(base, 1.0, sofronAltitudeFogBonus(environmentalStart));
     if (base <= 0.0 || base >= 1.0) return base * nearFade;
     float h = clamp(relative.y / 384.0, -1.0, 1.0);
     float density = abs(h) < 0.01 ? 1.0 - 0.5 * h : (1.0 - exp(-h)) / h;
     return (1.0 - pow(1.0 - base, density)) * nearFade;
 }
 
-float sofronVolumeFog(vec3 relative, float environmentalStart, float environmentalEnd) {
-    return sofronVolumeFogAtDistance(relative, length(relative.xz) / 16.0,
-                                     environmentalStart, environmentalEnd);
-}
-
 // Screen-stable coverage lets the actual per-pixel sky show through, including
 // the directional sunrise gradient. All terrain passes share the same mask.
-bool sofronHorizonUncovered(vec2 relativeXZ, vec2 pixel) {
+bool sofronHorizonUncovered(vec2 relativeXZ, vec2 pixel, float endBlocks) {
     float distanceSquared = dot(relativeXZ, relativeXZ);
-    const float start = 112.0 * 16.0;
-    const float end = 128.0 * 16.0;
+    float start = 0.875 * endBlocks;
+    float end = endBlocks;
     if (distanceSquared <= start * start) return false;
     if (distanceSquared >= end * end) return true;
     float threshold = fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
@@ -115,8 +113,11 @@ bool sofronHorizonUncovered(vec2 relativeXZ, vec2 pixel) {
 // Layer the ordinary fog over the volumetric fog rather than replacing it.
 // Compositing via transmittance avoids a hard max() boundary and preserves
 // smooth changes as either layer's opacity varies. Compute distance only once.
-float sofronCombinedFog(vec3 relative, float environmentalStart, float environmentalEnd) {
-    float chunks = length(relative.xz) / 16.0;
+float sofronCombinedFog(vec3 relative, float environmentalStart, float environmentalEnd, float endBlocks) {
+    // Stretch both profiles together, keeping the first two chunks clear even at night.
+    float distanceBlocks = length(relative.xz);
+    if (distanceBlocks >= endBlocks) return 1.0;
+    float chunks = 2.0 + max(distanceBlocks - 32.0, 0.0) * (126.0 / max(endBlocks - 32.0, 1.0));
     float ordinary = sofronRegularDistanceFog(chunks);
     float volumetric = sofronVolumeFogAtDistance(relative, chunks,
                                                   environmentalStart, environmentalEnd);

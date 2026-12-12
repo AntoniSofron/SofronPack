@@ -143,9 +143,9 @@ class ExtendedLodFogTest {
             assertEquals(ExtendedLodFog.altitudeBonus(y),
                 ExtendedLodFog.altitudeBonusFromEnvironmentalStart(
                     ExtendedLodFog.environmentalStartForAltitude(y)), 1e-5f);
-        assertEquals(0f, ExtendedLodFog.strengthFromEnvironmentalEnd(2048), 1e-5f);
-        assertEquals(.5f, ExtendedLodFog.strengthFromEnvironmentalEnd(1536), 1e-5f);
-        assertEquals(1f, ExtendedLodFog.strengthFromEnvironmentalEnd(1024), 1e-5f);
+        assertEquals(0f, ExtendedLodFog.strengthFromEnvironmentalEnd(9216), 1e-5f);
+        assertEquals(.5f, ExtendedLodFog.strengthFromEnvironmentalEnd(8704), 1e-5f);
+        assertEquals(1f, ExtendedLodFog.strengthFromEnvironmentalEnd(8192), 1e-5f);
     }
 
     @Test void bothCurvesRemainContinuousAndMonotonic() {

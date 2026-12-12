@@ -151,13 +151,13 @@ vec4 calculateFinalColor(vec4 color) {
     }
     #endif
 
-    // 2048-block far end is the opt-in Extended World fog signature.
+    // The environmental encoding identifies Extended World independently of range.
     // Keep the existing seven-stop volumetric fog, plus a separate ordinary
-    // horizontal-distance fade from 2 to 128 chunks. Sodium and distant LODs
+    // horizontal-distance fade from 2 chunks to the current horizon. Sodium and distant LODs
     // call the same compositor so their overlap does not reveal a fog seam.
-    if (u_RenderFog.y >= 2047.5) {
+    if (sofronDynamicFog(u_EnvironmentFog.y)) {
         float fog = max(1.0 - factor, sofronCombinedFog(
-                spl_SurfaceCameraPos, u_EnvironmentFog.x, u_EnvironmentFog.y));
+                spl_SurfaceCameraPos, u_EnvironmentFog.x, u_EnvironmentFog.y, u_RenderFog.y));
         return vec4(mix(color.rgb, fogColor.rgb, fog), color.a);
     }
     // Compatibility adaptation of the supplied Classic Fog resource pack:
@@ -242,7 +242,7 @@ void main() {
     vec3 surfaceDy = dFdy(spl_SurfaceCameraPos);
 #endif
     vec4 color = u_UseRGSS ? sampleRGSS(u_BlockTex, v_TexCoord, u_TexelSize) : sampleNearest(u_BlockTex, v_TexCoord, u_TexelSize);
-    if (u_RenderFog.y >= 2047.5 && sofronHorizonUncovered(spl_SurfaceCameraPos.xz, gl_FragCoord.xy)) discard;
+    if (sofronDynamicFog(u_EnvironmentFog.y) && sofronHorizonUncovered(spl_SurfaceCameraPos.xz, gl_FragCoord.xy, u_RenderFog.y)) discard;
     vec3 surfaceAlbedo = color.rgb * spl_UnlitVertexColor;
     color *= v_Color;
 #ifndef OIT_ALPHA_ONLY

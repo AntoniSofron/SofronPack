@@ -20,14 +20,14 @@ layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec2 du = dFdx(texCoord0), dv = dFdy(texCoord0);
-    if (FogRenderDistanceEnd >= 2047.5 && sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy)) discard;
+    if (sofronDynamicFog(FogEnvironmentalEnd) && sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy, FogRenderDistanceEnd)) discard;
 
     // Dynamic per-pixel handoff: an old cached buffer must stop drawing the
     // instant the camera moves inside 7/8 of the normal render distance.
     float horizontalChunks = length(fogRelative.xz) / 16.0;
     ivec2 cell = clamp(ivec2(floor(tileXZ / 16.0)), ivec2(0), ivec2(3));
     bool normalReady = (readyMask & (1 << (cell.y * 4 + cell.x))) != 0;
-    if (normalReady && FogRenderDistanceEnd >= 2047.5 &&
+    if (normalReady && sofronDynamicFog(FogEnvironmentalEnd) &&
             horizontalChunks < FogRenderDistanceStart / 16.0) discard;
 
     vec4 sampled = tileUv.z > 0.0
@@ -41,13 +41,13 @@ void main() {
     // chunk wins the depth test wherever it actually covers the pixel.
 
     // Same ordinary + volumetric fog compositor as native Sodium terrain.
-    float fog = FogRenderDistanceEnd >= 2047.5
-            ? sofronCombinedFog(fogRelative, FogEnvironmentalStart, FogEnvironmentalEnd)
+    float fog = sofronDynamicFog(FogEnvironmentalEnd)
+            ? sofronCombinedFog(fogRelative, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceEnd)
             : max(linear_fog_value(sphericalBlocks, FogEnvironmentalStart, FogEnvironmentalEnd),
                   linear_fog_value(cylindricalBlocks, FogRenderDistanceStart, FogRenderDistanceEnd));
     // FogColor comes from the live blended biome/environment, not a fixed hue.
-    sampled.rgb = mix(sampled.rgb, FogColor.rgb, FogRenderDistanceEnd >= 2047.5 ? fog : fog * FogColor.a);
-    // At 128 chunks even semi-transparent water must disappear completely
+    sampled.rgb = mix(sampled.rgb, FogColor.rgb, sofronDynamicFog(FogEnvironmentalEnd) ? fog : fog * FogColor.a);
+    // At the current horizon even semi-transparent water must disappear completely
     // into the surrounding fog, rather than retaining a distant silhouette.
     sampled.a = 1.0;
     fragColor = sampled;

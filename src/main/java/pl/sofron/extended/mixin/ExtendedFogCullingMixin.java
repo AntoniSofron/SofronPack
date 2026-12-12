@@ -17,7 +17,7 @@ abstract class ExtendedFogCullingMixin {
     // environmental end is a density input and cannot be used to remove chunks.
     @Inject(method = "getEffectiveRenderDistance", at = @At("HEAD"), cancellable = true, require = 1)
     private void sofron$keepTerrain(FogParameters fog, CallbackInfoReturnable<Float> result) {
-        if (ExtendedWorldConfig.get().enabled && fog.renderEnd() == 2048f)
-            result.setReturnValue(getRenderDistance());
+        if (ExtendedWorldConfig.get().enabled && pl.sofron.extended.ExtendedLodFog.extended(fog.environmentalEnd()))
+            result.setReturnValue(Math.min(getRenderDistance(), fog.renderEnd()));
     }
 }
