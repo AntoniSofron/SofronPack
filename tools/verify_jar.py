@@ -251,8 +251,8 @@ with zipfile.ZipFile(jar) as z:
     assert "reprioritizeCursor < reprioritize.size()" in renderer_source
     assert "if (job.detail != detailAt(tx, tz, cx, cz)) markDirty(key)" in renderer_source
 
-    assert b"sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy)" in extended_shader
-    assert b"sofronHorizonUncovered(spl_SurfaceCameraPos.xz, gl_FragCoord.xy)" in native_shader
+    assert b"sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy, FogRenderDistanceEnd)" in extended_shader
+    assert b"sofronHorizonUncovered(spl_SurfaceCameraPos.xz, gl_FragCoord.xy, u_RenderFog.y)" in native_shader
     # Original three-layer 0.1.33 build (17a6daf), distinct from main's same-name JAR.
     import hashlib
     for ext, digest in {

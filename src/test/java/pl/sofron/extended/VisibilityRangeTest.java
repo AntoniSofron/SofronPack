@@ -16,6 +16,19 @@ class VisibilityRangeTest {
         }
     }
 
+    @Test void bothFogLayersReachTheSameHorizonEvenAtFourChunks() {
+        for (int end : new int[]{4,6,8,12,16,24,32,48,64,128}) {
+            double far = ExtendedLodFog.profileDistance(end,end);
+            assertEquals(1f, ExtendedLodFog.regularOpacity(far));
+            assertEquals(1f, ExtendedLodFog.opacity(far,1f,70));
+            double near = ExtendedLodFog.profileDistance(2,end);
+            assertEquals(0f, ExtendedLodFog.combinedOpacity(near,1f,70));
+            double inside = ExtendedLodFog.profileDistance(end - .25,end);
+            assertTrue(ExtendedLodFog.regularOpacity(inside) < 1f);
+            assertTrue(ExtendedLodFog.opacity(inside,1f,70) < 1f);
+        }
+    }
+
     @Test void transitionIsContinuousAcrossReversalsAndFrameRates() {
         var a = new VisibilityRange();
         var b = new VisibilityRange();

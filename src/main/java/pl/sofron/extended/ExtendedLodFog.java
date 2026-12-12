@@ -16,6 +16,11 @@ public final class ExtendedLodFog {
 
     private ExtendedLodFog() {}
 
+    /** Map the visible interval to the shared shader's reference curve. */
+    public static double profileDistance(double chunks, double horizon) {
+        return 2 + Math.max(chunks - 2, 0) * 126 / (horizon - 2);
+    }
+
     public static float opacity(double chunks) { return opacity(chunks, 0f); }
 
     /** Interpolate clear/storm curves at the same horizontal distances. */
