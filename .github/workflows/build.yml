@@ -13,6 +13,7 @@ on:
       - 'settings.gradle'
       - 'gradle.properties'
       - 'tools/verify_jar.py'
+      - 'tools/tree-test/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 permissions:
@@ -50,7 +51,13 @@ jobs:
           cp "build/libs/26.4-SofronPack-v${version}.jar" dist/
       - name: Test wild rice
         timeout-minutes: 9
-        run: CHECK_PLAINS_VILLAGE=1 python3 scripts/wild_rice_smoke.py
+        run: |
+          # Instrument the smoke server only after the release JAR has been staged.
+          src=src/main/java/pl/sofron/terralab
+          cp tools/tree-test/FellingProbe.java "$src/"
+          sed -i '/TreeFelling.register();/a\        FellingProbe.register();' "$src/TerraLabMod.java"
+          CHECK_PLAINS_VILLAGE=1 python3 scripts/wild_rice_smoke.py
+          grep -F 'PASS: axe cuts' wild-rice-smoke.log
       - name: Debug logs
         if: failure()
         run: |
