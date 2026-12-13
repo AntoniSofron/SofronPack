@@ -12,7 +12,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Path;
 import pl.sofron.extended.ExtendedLodMeshCache;
 import pl.sofron.extended.ExtendedLodMeshFingerprint;
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import pl.sofron.extended.ExtendedLodHandoff;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import java.util.HashMap;
@@ -41,7 +41,6 @@ import org.joml.Vector4f;
 import pl.sofron.extended.ExtendedWorldConfig;
 import pl.sofron.extended.ExtendedLodLevels;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import pl.sofron.extended.ExtendedVoxelMesher;
 import pl.sofron.extended.ExtendedPackedQuads;
 import pl.sofron.extended.ExtendedVoxelStore;
@@ -142,8 +141,7 @@ public final class ExtendedWorldLodRenderer {
     private static final LongArrayList expiredDirty = new LongArrayList();
     private static final LongArrayList reprioritize = new LongArrayList();
     private static int reprioritizeCursor;
-    private static final Long2IntOpenHashMap readyColumns = new Long2IntOpenHashMap();
-    private static int readyCursor;
+    private static float handoffStart, handoffEnd;
     private static boolean failed;
     private static boolean loggedFirstUpload;
     private static boolean loggedFirstDraw;
@@ -223,10 +221,13 @@ public final class ExtendedWorldLodRenderer {
         meshRadius = radius;
         int minTX = Math.floorDiv(cx - radius, TILE), maxTX = Math.floorDiv(cx + radius, TILE);
         int minTZ = Math.floorDiv(cz - radius, TILE), maxTZ = Math.floorDiv(cz + radius, TILE);
-        updateNormalCoverage(mc, cx, cz, distance);
+        float start = ExtendedLodHandoff.nearStartChunks(distance, mc.player.getY());
+        boolean newBand = (int)start != (int)handoffStart;
+        handoffStart = start;
+        handoffEnd = start + ExtendedLodHandoff.overlap(distance);
         boolean moved = centerX != cx || centerZ != cz;
         boolean changedDistance = lastRenderDistance != distance;
-        if (moved || resized || changedDistance || indexReady) {
+        if (moved || resized || changedDistance || newBand || indexReady) {
             boolean force = centerX == Integer.MIN_VALUE || changedDistance;
             centerX = cx; centerZ = cz; lastRenderDistance = distance;
             if (!horizonScanning) {
@@ -240,7 +241,7 @@ public final class ExtendedWorldLodRenderer {
                 if (expiredDirty.isEmpty()) expiredDirty.addAll(DIRTY);
             }
         }
-        scanHorizon(meshCache, minTX, maxTX, minTZ, maxTZ, cx, cz, distance);
+        scanHorizon(meshCache, minTX, maxTX, minTZ, maxTZ, cx, cz);
         retireOutOfRange(minTX, maxTX, minTZ, maxTZ);
 
         // Publish surface changes to the GPU gradually; do not iterate every
@@ -317,7 +318,7 @@ public final class ExtendedWorldLodRenderer {
                 queued.remove(key);
                 if (!DIRTY.contains(key) || pending.containsKey(key)) continue;
                 int tx = (int)(key >> 32), tz = (int)key;
-                if (outsideHorizon(tx, tz, cx, cz) || tileEntirelyInsideHandoff(tx, tz, cx, cz, distance)) continue;
+                if (outsideHorizon(tx, tz, cx, cz) || insideHandoff(tx, tz, cx, cz)) continue;
                 // Preserve the old two-new-mesh-per-frame budget while allowing
                 // up to twelve already-saved LOD tiles to be restored promptly.
                 boolean cached = candidate.cached();
@@ -352,7 +353,7 @@ public final class ExtendedWorldLodRenderer {
     }
 
     private static void scanHorizon(Path meshCache, int minTX, int maxTX,
-                                    int minTZ, int maxTZ, int cx, int cz, int distance) {
+                                    int minTZ, int maxTZ, int cx, int cz) {
         if (!horizonScanning) return;
         long start = System.nanoTime();
         for (int scanned = 0; horizonCursor < horizonLimit
@@ -364,7 +365,7 @@ public final class ExtendedWorldLodRenderer {
             int tz = horizonAnchorTZ + (int)offset;
             if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ
                     || outsideHorizon(tx, tz, cx, cz)
-                    || tileEntirelyInsideHandoff(tx, tz, cx, cz, distance)) continue;
+                    || insideHandoff(tx, tz, cx, cz)) continue;
             long key = ExtendedVoxelStore.pack(tx, tz);
             GpuTile current = MESHES.get(key);
             long detail = detailAt(tx, tz, cx, cz);
@@ -421,9 +422,6 @@ public final class ExtendedWorldLodRenderer {
             pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(),
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.setIndexBuffer(quadIndices, IndexType.INT);
-            var mc = Minecraft.getInstance();
-            int cameraCX = ((int)Math.floor(camera.x)) >> 4, cameraCZ = ((int)Math.floor(camera.z)) >> 4;
-            int distance = Math.max(2, mc.options.getEffectiveRenderDistance());
             float horizon = WorldVisibility.blocks();
             frustum.set(farProjection.mul(matrices.modelView(), clipFromWorld), false);
             for (var it = MESHES.long2ObjectEntrySet().fastIterator(); it.hasNext();) {
@@ -438,15 +436,16 @@ public final class ExtendedWorldLodRenderer {
                 float nearestX = Math.max(0f, Math.max(x, -x - TILE * 16));
                 float nearestZ = Math.max(0f, Math.max(z, -z - TILE * 16));
                 if (nearestX * nearestX + nearestZ * nearestZ >= horizon * horizon) continue;
-                int readyMask = readyColumns.get(key);
-                if (readyMask == 0xffff && insideHandoff(tx, tz, cameraCX, cameraCZ, distance)) continue;
+                float farthestX = Math.max(Math.abs(x), Math.abs(x + TILE * 16));
+                float farthestZ = Math.max(Math.abs(z), Math.abs(z + TILE * 16));
+                if (farthestX * farthestX + farthestZ * farthestZ <= handoffStart * handoffStart * 256f) continue;
                 if (tile.quads == 0) continue;
                 Matrix4f relative = new Matrix4f(matrices.modelView()).translate(
                         x, (float)-camera.y, z);
                 var transform = RenderSystem.getDynamicUniforms().writeTransform(
                         // Full material alpha: fog is now calculated
                         // exclusively from the shared Minecraft Fog uniforms.
-                        relative, new Vector4f(1f, 1f, 1f, readyMask),
+                        relative, new Vector4f(handoffStart * 16f, handoffEnd * 16f, 1f, 1f),
                         new Vector3f(x, (float)-camera.y, z),
                         identityTexture);
                 pass.setUniform("DynamicTransforms", transform);
@@ -506,51 +505,13 @@ public final class ExtendedWorldLodRenderer {
         encoder.submit();
     }
 
-    /** Keep distant coverage until Sodium has built the ordinary surface section. */
-    private static void updateNormalCoverage(Minecraft mc, int cx, int cz, int near) {
-        int minX = Math.floorDiv(cx - near, TILE), minZ = Math.floorDiv(cz - near, TILE);
-        int width = Math.floorDiv(cx + near, TILE) - minX + 1;
-        int depth = Math.floorDiv(cz + near, TILE) - minZ + 1;
-        if (centerX != cx || centerZ != cz || lastRenderDistance != near) {
-            readyColumns.keySet().removeIf((long key) -> {
-                int x = (int)(key >> 32) - minX, z = (int)(long)key - minZ;
-                return x < 0 || z < 0 || x >= width || z >= depth;
-            });
-        }
-        var sodium = net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.instanceNullable();
-        for (int i = 0; i < Math.min(16, width * depth); i++) {
-            int index = readyCursor = (readyCursor + 1) % (width * depth);
-            int tx = minX + index % width, tz = minZ + index / width;
-            int mask = 0;
-            for (int z = 0; z < TILE; z++) for (int x = 0; x < TILE; x++) {
-                int chunkX = tx * TILE + x, chunkZ = tz * TILE + z;
-                var chunk = mc.level.getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
-                if (chunk == null || sodium == null) continue;
-                int surface = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8);
-                if (sodium.isSectionReady(chunkX, surface >> 4, chunkZ)
-                        && sodium.isBoxVisible(chunkX * 16, surface, chunkZ * 16,
-                                chunkX * 16 + 16, surface + 1, chunkZ * 16 + 16)) mask |= 1 << (z * TILE + x);
-            }
-            long key = ExtendedVoxelStore.pack(tx, tz);
-            int old = readyColumns.getOrDefault(key, -1);
-            if (old != mask) readyColumns.put(key, mask);
-            if (mask != 0xffff && old != mask
-                    && !MESHES.containsKey(key) && hasChunkData(tx, tz)) markDirty(key);
-        }
-    }
-
-    private static boolean tileEntirelyInsideHandoff(int tx, int tz,
-                                                       int cx, int cz, int renderDistance) {
-        return readyColumns.getOrDefault(ExtendedVoxelStore.pack(tx, tz), 0) == 0xffff
-                && insideHandoff(tx, tz, cx, cz, renderDistance);
-    }
-
-    private static boolean insideHandoff(int tx, int tz, int cx, int cz, int renderDistance) {
-        int left = tx * TILE - cx, right = (tx + 1) * TILE - cx;
-        int top = tz * TILE - cz, bottom = (tz + 1) * TILE - cz;
-        double maxX = Math.max(Math.abs(left), Math.abs(right));
-        double maxZ = Math.max(Math.abs(top), Math.abs(bottom));
-        double start = pl.sofron.extended.ExtendedLodHandoff.nearStartChunks(renderDistance);
+    // Conservative tile bounds for any camera position inside its current chunk.
+    // Prefetch one extra ring so a change of height never waits for a new X/Z.
+    private static boolean insideHandoff(int tx, int tz, int cx, int cz) {
+        int left = tx * TILE - cx, top = tz * TILE - cz;
+        int maxX = Math.max(Math.abs(left - 1), Math.abs(left + TILE));
+        int maxZ = Math.max(Math.abs(top - 1), Math.abs(top + TILE));
+        int start = Math.max(0, (int)handoffStart - TILE);
         return maxX * maxX + maxZ * maxZ < start * start;
     }
 
@@ -878,7 +839,6 @@ public final class ExtendedWorldLodRenderer {
         discardStagedUpload();
         for (Pending job : pending.values()) job.result.cancel(false);
         pending.clear();
-        readyColumns.clear();
         surfaces = new ExtendedSurfaceMesh();
         volumes = new ExtendedVolumeMesh();
         lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();

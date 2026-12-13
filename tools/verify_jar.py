@@ -150,7 +150,9 @@ with zipfile.ZipFile(jar) as z:
     assert b"FogRenderDistanceStart" in extended_shader
     assert b"linear_fog_value" in extended_shader
     assert b"sofronCombinedFog" in extended_shader
-    assert b"horizontalChunks < FogRenderDistanceStart / 16.0" in extended_shader
+    assert b"if (horizontal <= lodFade.x) discard;" in extended_shader
+    assert b"smoothstep(lodFade.x, lodFade.y, horizontal)" in extended_shader
+    assert "pl/sofron/extended/mixin/EntityFogShaderMixin.class" in files
     shared_shader = z.read("assets/sofronpack/shaders/include/extended_fog.glsl")
     assert b"sofronExtendedFog" in shared_shader
     assert b"distanceChunks < 16.0" in shared_shader
@@ -274,7 +276,8 @@ with zipfile.ZipFile(jar) as z:
     assert b"cylindricalBlocks" in lod_vertex
     lod_renderer = pathlib.Path(
         "src/main/java/pl/sofron/extended/client/ExtendedWorldLodRenderer.java").read_text()
-    assert "readyColumns.get(key)" in lod_renderer
+    assert "ExtendedLodHandoff.nearStartChunks(distance, mc.player.getY())" in lod_renderer
+    assert "readyColumns" not in lod_renderer
     assert "AtmospherePresets.distantFogBlend()" not in lod_renderer
     fog_mixin_source = pathlib.Path(
         "src/main/java/pl/sofron/extended/mixin/ExtendedWorldFogMixin.java").read_text()

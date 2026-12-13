@@ -13,8 +13,7 @@ layout(location = 3) in float sphericalBlocks;
 layout(location = 4) in float cylindricalBlocks;
 
 layout(location = 5) flat in vec4 tileUv;
-layout(location = 6) in vec2 tileXZ;
-layout(location = 7) flat in int readyMask;
+layout(location = 6) flat in vec2 lodFade;
 layout(location = 8) flat in vec4 snowLightAndWeight;
 layout(location = 0) out vec4 fragColor;
 
@@ -22,13 +21,14 @@ void main() {
     vec2 du = dFdx(texCoord0), dv = dFdy(texCoord0);
     if (sofronDynamicFog(FogEnvironmentalEnd) && sofronHorizonUncovered(fogRelative.xz, gl_FragCoord.xy, FogRenderDistanceEnd)) discard;
 
-    // Dynamic per-pixel handoff: an old cached buffer must stop drawing the
-    // instant the camera moves inside 7/8 of the normal render distance.
-    float horizontalChunks = length(fogRelative.xz) / 16.0;
-    ivec2 cell = clamp(ivec2(floor(tileXZ / 16.0)), ivec2(0), ivec2(3));
-    bool normalReady = (readyMask & (1 << (cell.y * 4 + cell.x))) != 0;
-    if (normalReady && sofronDynamicFog(FogEnvironmentalEnd) &&
-            horizontalChunks < FogRenderDistanceStart / 16.0) discard;
+    // Exclude the near field even when a surface section is occluded or still loading.
+    // Stable coverage in the narrow overlap keeps opaque depth writes intact.
+    float horizontal = length(fogRelative.xz);
+    if (horizontal <= lodFade.x) discard;
+    if (horizontal < lodFade.y) {
+        float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+        if (smoothstep(lodFade.x, lodFade.y, horizontal) <= threshold) discard;
+    }
 
     vec4 sampled = tileUv.z > 0.0
             ? textureGrad(Sampler0, tileUv.xy + fract(texCoord0) * tileUv.zw, du * tileUv.zw, dv * tileUv.zw)

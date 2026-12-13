@@ -18,8 +18,7 @@ layout(location = 2) out vec3 fogRelative;
 layout(location = 3) out float sphericalBlocks;
 layout(location = 4) out float cylindricalBlocks;
 layout(location = 5) flat out vec4 tileUv;
-layout(location = 6) out vec2 tileXZ;
-layout(location = 7) flat out int readyMask;
+layout(location = 6) flat out vec2 lodFade;
 
 layout(location = 8) flat out vec4 snowLightAndWeight;
 
@@ -57,8 +56,7 @@ void main() {
             float((rgba >> 24u) & 255u)) * (1.0 / 255.0);
 
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    readyMask = int(ColorModulator.a);
-    tileXZ = Position.xz;
+    lodFade = ColorModulator.xy;
     tileUv = vec4(0.0);
     int emission = 0;
     int material = int(round(Color.a * 255.0));
