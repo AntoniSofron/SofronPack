@@ -20,8 +20,8 @@
 <text x="32" y="205" font-size="17" fill="#8BD8C4">sofronpack:lavender_fields</text>
 <rect x="362" y="189" width="42" height="21" rx="4" fill="#83B8ED" stroke="#72869a"/>
 <text x="413" y="205" font-size="17" font-family="monospace">#83B8ED</text>
-<rect x="509" y="189" width="42" height="21" rx="4" fill="#C1D3D9" stroke="#72869a"/>
-<text x="560" y="205" font-size="17" font-family="monospace">#C1D3D9</text>
+<rect x="509" y="189" width="42" height="21" rx="4" fill="#C8B1E8" stroke="#72869a"/>
+<text x="560" y="205" font-size="17" font-family="monospace">#C8B1E8</text>
 <rect x="24" y="217" width="620" height="34" fill="#192c40"/>
 <text x="32" y="240" font-size="17" fill="#8BD8C4">sofronpack:old_growth_fir_taiga</text>
 <rect x="362" y="224" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
