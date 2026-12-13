@@ -221,7 +221,9 @@ public final class ExtendedWorldLodRenderer {
         meshRadius = radius;
         int minTX = Math.floorDiv(cx - radius, TILE), maxTX = Math.floorDiv(cx + radius, TILE);
         int minTZ = Math.floorDiv(cz - radius, TILE), maxTZ = Math.floorDiv(cz + radius, TILE);
-        float start = ExtendedLodHandoff.nearStartChunks(distance, mc.player.getY());
+        float partialTick = mc.gameRenderer.mainCamera().getCameraEntityPartialTicks(mc.getDeltaTracker());
+        double playerY = mc.player.getPosition(partialTick).y;
+        float start = ExtendedLodHandoff.nearStartChunks(distance, playerY);
         boolean newBand = (int)start != (int)handoffStart;
         handoffStart = start;
         handoffEnd = start + ExtendedLodHandoff.overlap(distance);

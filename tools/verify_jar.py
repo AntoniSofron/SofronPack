@@ -276,7 +276,7 @@ with zipfile.ZipFile(jar) as z:
     assert b"cylindricalBlocks" in lod_vertex
     lod_renderer = pathlib.Path(
         "src/main/java/pl/sofron/extended/client/ExtendedWorldLodRenderer.java").read_text()
-    assert "ExtendedLodHandoff.nearStartChunks(distance, mc.player.getY())" in lod_renderer
+    assert "ExtendedLodHandoff.nearStartChunks(distance, playerY)" in lod_renderer
     assert "readyColumns" not in lod_renderer
     assert "AtmospherePresets.distantFogBlend()" not in lod_renderer
     fog_mixin_source = pathlib.Path(
