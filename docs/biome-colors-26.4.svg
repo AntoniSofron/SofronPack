@@ -69,13 +69,13 @@
 <text x="32" y="520" font-size="17" fill="#ffffff">beach</text>
 <rect x="362" y="504" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="413" y="520" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="509" y="504" width="42" height="21" rx="4" fill="#BBDDED" stroke="#72869a"/>
-<text x="560" y="520" font-size="17" font-family="monospace">#BBDDED</text>
+<rect x="509" y="504" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="560" y="520" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="32" y="555" font-size="17" fill="#ffffff">birch_forest</text>
 <rect x="362" y="539" width="42" height="21" rx="4" fill="#85B3F6" stroke="#72869a"/>
 <text x="413" y="555" font-size="17" font-family="monospace">#85B3F6</text>
-<rect x="509" y="539" width="42" height="21" rx="4" fill="#D8DAF1" stroke="#72869a"/>
-<text x="560" y="555" font-size="17" font-family="monospace">#D8DAF1</text>
+<rect x="509" y="539" width="42" height="21" rx="4" fill="#CFDAF1" stroke="#72869a"/>
+<text x="560" y="555" font-size="17" font-family="monospace">#CFDAF1</text>
 <rect x="24" y="567" width="620" height="34" fill="#192c40"/>
 <text x="32" y="590" font-size="17" fill="#ffffff">cherry_grove</text>
 <rect x="362" y="574" width="42" height="21" rx="4" fill="#8FC0ED" stroke="#72869a"/>
@@ -85,8 +85,8 @@
 <text x="32" y="625" font-size="17" fill="#ffffff">cold_ocean</text>
 <rect x="362" y="609" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="625" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="609" width="42" height="21" rx="4" fill="#BCDFEC" stroke="#72869a"/>
-<text x="560" y="625" font-size="17" font-family="monospace">#BCDFEC</text>
+<rect x="509" y="609" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="625" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="637" width="620" height="34" fill="#192c40"/>
 <text x="32" y="660" font-size="17" fill="#ffffff">crimson_forest</text>
 <text x="413" y="660" font-size="17" font-family="monospace">—</text>
@@ -101,13 +101,13 @@
 <text x="32" y="730" font-size="17" fill="#ffffff">dark_forest</text>
 <rect x="362" y="714" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="413" y="730" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="509" y="714" width="42" height="21" rx="4" fill="#BBCBE7" stroke="#72869a"/>
-<text x="560" y="730" font-size="17" font-family="monospace">#BBCBE7</text>
+<rect x="509" y="714" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="560" y="730" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="32" y="765" font-size="17" fill="#ffffff">deep_cold_ocean</text>
 <rect x="362" y="749" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="765" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="749" width="42" height="21" rx="4" fill="#BCDFEC" stroke="#72869a"/>
-<text x="560" y="765" font-size="17" font-family="monospace">#BCDFEC</text>
+<rect x="509" y="749" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="765" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="777" width="620" height="34" fill="#192c40"/>
 <text x="32" y="800" font-size="17" fill="#ffffff">deep_dark</text>
 <rect x="362" y="784" width="42" height="21" rx="4" fill="#5E7377" stroke="#72869a"/>
@@ -117,8 +117,8 @@
 <text x="32" y="835" font-size="17" fill="#ffffff">deep_frozen_ocean</text>
 <rect x="362" y="819" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="835" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="819" width="42" height="21" rx="4" fill="#BCCCEC" stroke="#72869a"/>
-<text x="560" y="835" font-size="17" font-family="monospace">#BCCCEC</text>
+<rect x="509" y="819" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="835" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="847" width="620" height="34" fill="#192c40"/>
 <text x="32" y="870" font-size="17" fill="#ffffff">deep_lukewarm_ocean</text>
 <rect x="362" y="854" width="42" height="21" rx="4" fill="#6EB1FF" stroke="#72869a"/>
@@ -128,14 +128,14 @@
 <text x="32" y="905" font-size="17" fill="#ffffff">deep_ocean</text>
 <rect x="362" y="889" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="413" y="905" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="509" y="889" width="42" height="21" rx="4" fill="#BBD5EE" stroke="#72869a"/>
-<text x="560" y="905" font-size="17" font-family="monospace">#BBD5EE</text>
+<rect x="509" y="889" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="560" y="905" font-size="17" font-family="monospace">#B3CDFF</text>
 <rect x="24" y="917" width="620" height="34" fill="#192c40"/>
 <text x="32" y="940" font-size="17" fill="#ffffff">desert</text>
 <rect x="362" y="924" width="42" height="21" rx="4" fill="#E6E0C8" stroke="#72869a"/>
 <text x="413" y="940" font-size="17" font-family="monospace">#E6E0C8</text>
-<rect x="509" y="924" width="42" height="21" rx="4" fill="#C8D2DE" stroke="#72869a"/>
-<text x="560" y="940" font-size="17" font-family="monospace">#C8D2DE</text>
+<rect x="509" y="924" width="42" height="21" rx="4" fill="#CCC08E" stroke="#72869a"/>
+<text x="560" y="940" font-size="17" font-family="monospace">#CCC08E</text>
 <text x="32" y="975" font-size="17" fill="#ffffff">dripstone_caves</text>
 <rect x="362" y="959" width="42" height="21" rx="4" fill="#7E8989" stroke="#72869a"/>
 <text x="413" y="975" font-size="17" font-family="monospace">#7E8989</text>
@@ -161,8 +161,8 @@
 <text x="32" y="1115" font-size="17" fill="#ffffff">eroded_badlands</text>
 <rect x="362" y="1099" width="42" height="21" rx="4" fill="#E6E0C8" stroke="#72869a"/>
 <text x="413" y="1115" font-size="17" font-family="monospace">#E6E0C8</text>
-<rect x="509" y="1099" width="42" height="21" rx="4" fill="#D8CDA4" stroke="#72869a"/>
-<text x="560" y="1115" font-size="17" font-family="monospace">#D8CDA4</text>
+<rect x="509" y="1099" width="42" height="21" rx="4" fill="#CCC08E" stroke="#72869a"/>
+<text x="560" y="1115" font-size="17" font-family="monospace">#CCC08E</text>
 <rect x="24" y="1127" width="620" height="34" fill="#192c40"/>
 <text x="32" y="1150" font-size="17" fill="#ffffff">flower_forest</text>
 <rect x="362" y="1134" width="42" height="21" rx="4" fill="#8FC0ED" stroke="#72869a"/>
@@ -178,24 +178,24 @@
 <text x="32" y="1220" font-size="17" fill="#ffffff">frozen_ocean</text>
 <rect x="362" y="1204" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1220" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1204" width="42" height="21" rx="4" fill="#BCCCEC" stroke="#72869a"/>
-<text x="560" y="1220" font-size="17" font-family="monospace">#BCCCEC</text>
+<rect x="509" y="1204" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1220" font-size="17" font-family="monospace">#BFC7FD</text>
 <text x="32" y="1255" font-size="17" fill="#ffffff">frozen_peaks</text>
 <rect x="362" y="1239" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1255" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1239" width="42" height="21" rx="4" fill="#C4D5E9" stroke="#72869a"/>
-<text x="560" y="1255" font-size="17" font-family="monospace">#C4D5E9</text>
+<rect x="509" y="1239" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1255" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="1267" width="620" height="34" fill="#192c40"/>
 <text x="32" y="1290" font-size="17" fill="#ffffff">frozen_river</text>
 <rect x="362" y="1274" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1290" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1274" width="42" height="21" rx="4" fill="#DAE6FD" stroke="#72869a"/>
-<text x="560" y="1290" font-size="17" font-family="monospace">#DAE6FD</text>
+<rect x="509" y="1274" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1290" font-size="17" font-family="monospace">#BFC7FD</text>
 <text x="32" y="1325" font-size="17" fill="#ffffff">grove</text>
 <rect x="362" y="1309" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1325" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1309" width="42" height="21" rx="4" fill="#BBD4FD" stroke="#72869a"/>
-<text x="560" y="1325" font-size="17" font-family="monospace">#BBD4FD</text>
+<rect x="509" y="1309" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1325" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="1337" width="620" height="34" fill="#192c40"/>
 <text x="32" y="1360" font-size="17" fill="#ffffff">ice_caves</text>
 <rect x="362" y="1344" width="42" height="21" rx="4" fill="#7FA1FF" stroke="#72869a"/>
@@ -205,14 +205,14 @@
 <text x="32" y="1395" font-size="17" fill="#ffffff">ice_spikes</text>
 <rect x="362" y="1379" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1395" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1379" width="42" height="21" rx="4" fill="#C8D8EA" stroke="#72869a"/>
-<text x="560" y="1395" font-size="17" font-family="monospace">#C8D8EA</text>
+<rect x="509" y="1379" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1395" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="24" y="1407" width="620" height="34" fill="#192c40"/>
 <text x="32" y="1430" font-size="17" fill="#ffffff">jagged_peaks</text>
 <rect x="362" y="1414" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="413" y="1430" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="509" y="1414" width="42" height="21" rx="4" fill="#BBD4FD" stroke="#72869a"/>
-<text x="560" y="1430" font-size="17" font-family="monospace">#BBD4FD</text>
+<rect x="509" y="1414" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="560" y="1430" font-size="17" font-family="monospace">#BFC7FD</text>
 <text x="32" y="1465" font-size="17" fill="#ffffff">jungle</text>
 <rect x="362" y="1449" width="42" height="21" rx="4" fill="#77BDE3" stroke="#72869a"/>
 <text x="413" y="1465" font-size="17" font-family="monospace">#77BDE3</text>
@@ -238,8 +238,8 @@
 <text x="672" y="275" font-size="17" fill="#ffffff">meadow</text>
 <rect x="1002" y="259" width="42" height="21" rx="4" fill="#8FC0ED" stroke="#72869a"/>
 <text x="1053" y="275" font-size="17" font-family="monospace">#8FC0ED</text>
-<rect x="1149" y="259" width="42" height="21" rx="4" fill="#AECEFC" stroke="#72869a"/>
-<text x="1200" y="275" font-size="17" font-family="monospace">#AECEFC</text>
+<rect x="1149" y="259" width="42" height="21" rx="4" fill="#BADBF6" stroke="#72869a"/>
+<text x="1200" y="275" font-size="17" font-family="monospace">#BADBF6</text>
 <rect x="664" y="287" width="620" height="34" fill="#192c40"/>
 <text x="672" y="310" font-size="17" fill="#ffffff">mushroom_fields</text>
 <rect x="1002" y="294" width="42" height="21" rx="4" fill="#8CA5E2" stroke="#72869a"/>
@@ -254,8 +254,8 @@
 <text x="672" y="380" font-size="17" fill="#ffffff">ocean</text>
 <rect x="1002" y="364" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="380" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="364" width="42" height="21" rx="4" fill="#BBDEEE" stroke="#72869a"/>
-<text x="1200" y="380" font-size="17" font-family="monospace">#BBDEEE</text>
+<rect x="1149" y="364" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="380" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="672" y="415" font-size="17" fill="#ffffff">old_growth_birch_forest</text>
 <rect x="1002" y="399" width="42" height="21" rx="4" fill="#85B3F6" stroke="#72869a"/>
 <text x="1053" y="415" font-size="17" font-family="monospace">#85B3F6</text>
@@ -281,14 +281,14 @@
 <text x="672" y="555" font-size="17" fill="#ffffff">plains</text>
 <rect x="1002" y="539" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="555" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="539" width="42" height="21" rx="4" fill="#AAC8FE" stroke="#72869a"/>
-<text x="1200" y="555" font-size="17" font-family="monospace">#AAC8FE</text>
+<rect x="1149" y="539" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="555" font-size="17" font-family="monospace">#B3CDFF</text>
 <rect x="664" y="567" width="620" height="34" fill="#192c40"/>
 <text x="672" y="590" font-size="17" fill="#ffffff">river</text>
 <rect x="1002" y="574" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="590" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="574" width="42" height="21" rx="4" fill="#ACC8F6" stroke="#72869a"/>
-<text x="1200" y="590" font-size="17" font-family="monospace">#ACC8F6</text>
+<rect x="1149" y="574" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="590" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="672" y="625" font-size="17" fill="#ffffff">savanna</text>
 <rect x="1002" y="609" width="42" height="21" rx="4" fill="#6EB1FF" stroke="#72869a"/>
 <text x="1053" y="625" font-size="17" font-family="monospace">#6EB1FF</text>
@@ -309,24 +309,24 @@
 <text x="672" y="730" font-size="17" fill="#ffffff">snowy_beach</text>
 <rect x="1002" y="714" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="1053" y="730" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="1149" y="714" width="42" height="21" rx="4" fill="#B8DBE0" stroke="#72869a"/>
-<text x="1200" y="730" font-size="17" font-family="monospace">#B8DBE0</text>
+<rect x="1149" y="714" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="1200" y="730" font-size="17" font-family="monospace">#BFC7FD</text>
 <text x="672" y="765" font-size="17" fill="#ffffff">snowy_plains</text>
 <rect x="1002" y="749" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="1053" y="765" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="1149" y="749" width="42" height="21" rx="4" fill="#D2E0F8" stroke="#72869a"/>
-<text x="1200" y="765" font-size="17" font-family="monospace">#D2E0F8</text>
+<rect x="1149" y="749" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="1200" y="765" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="664" y="777" width="620" height="34" fill="#192c40"/>
 <text x="672" y="800" font-size="17" fill="#ffffff">snowy_slopes</text>
 <rect x="1002" y="784" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="1053" y="800" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="1149" y="784" width="42" height="21" rx="4" fill="#D2E0F8" stroke="#72869a"/>
-<text x="1200" y="800" font-size="17" font-family="monospace">#D2E0F8</text>
+<rect x="1149" y="784" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="1200" y="800" font-size="17" font-family="monospace">#BFC7FD</text>
 <text x="672" y="835" font-size="17" fill="#ffffff">snowy_taiga</text>
 <rect x="1002" y="819" width="42" height="21" rx="4" fill="#92AFE8" stroke="#72869a"/>
 <text x="1053" y="835" font-size="17" font-family="monospace">#92AFE8</text>
-<rect x="1149" y="819" width="42" height="21" rx="4" fill="#CED5FD" stroke="#72869a"/>
-<text x="1200" y="835" font-size="17" font-family="monospace">#CED5FD</text>
+<rect x="1149" y="819" width="42" height="21" rx="4" fill="#BFC7FD" stroke="#72869a"/>
+<text x="1200" y="835" font-size="17" font-family="monospace">#BFC7FD</text>
 <rect x="664" y="847" width="620" height="34" fill="#192c40"/>
 <text x="672" y="870" font-size="17" fill="#ffffff">soul_sand_valley</text>
 <text x="1053" y="870" font-size="17" font-family="monospace">—</text>
@@ -335,19 +335,19 @@
 <text x="672" y="905" font-size="17" fill="#ffffff">sparse_jungle</text>
 <rect x="1002" y="889" width="42" height="21" rx="4" fill="#77BDE3" stroke="#72869a"/>
 <text x="1053" y="905" font-size="17" font-family="monospace">#77BDE3</text>
-<rect x="1149" y="889" width="42" height="21" rx="4" fill="#BAEACD" stroke="#72869a"/>
-<text x="1200" y="905" font-size="17" font-family="monospace">#BAEACD</text>
+<rect x="1149" y="889" width="42" height="21" rx="4" fill="#C7EAC5" stroke="#72869a"/>
+<text x="1200" y="905" font-size="17" font-family="monospace">#C7EAC5</text>
 <rect x="664" y="917" width="620" height="34" fill="#192c40"/>
 <text x="672" y="940" font-size="17" fill="#ffffff">stony_peaks</text>
 <rect x="1002" y="924" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="940" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="924" width="42" height="21" rx="4" fill="#BAD3FF" stroke="#72869a"/>
-<text x="1200" y="940" font-size="17" font-family="monospace">#BAD3FF</text>
+<rect x="1149" y="924" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="940" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="672" y="975" font-size="17" fill="#ffffff">stony_shore</text>
 <rect x="1002" y="959" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="975" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="959" width="42" height="21" rx="4" fill="#C7D0EF" stroke="#72869a"/>
-<text x="1200" y="975" font-size="17" font-family="monospace">#C7D0EF</text>
+<rect x="1149" y="959" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="975" font-size="17" font-family="monospace">#B3CDFF</text>
 <rect x="664" y="987" width="620" height="34" fill="#192c40"/>
 <text x="672" y="1010" font-size="17" fill="#ffffff">sulfur_caves</text>
 <rect x="1002" y="994" width="42" height="21" rx="4" fill="#E5BFAD" stroke="#72869a"/>
@@ -379,14 +379,14 @@
 <text x="672" y="1185" font-size="17" fill="#ffffff">the_void</text>
 <rect x="1002" y="1169" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="1185" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="1169" width="42" height="21" rx="4" fill="#BAD3FF" stroke="#72869a"/>
-<text x="1200" y="1185" font-size="17" font-family="monospace">#BAD3FF</text>
+<rect x="1149" y="1169" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="1185" font-size="17" font-family="monospace">#B3CDFF</text>
 <rect x="664" y="1197" width="620" height="34" fill="#192c40"/>
 <text x="672" y="1220" font-size="17" fill="#ffffff">warm_ocean</text>
 <rect x="1002" y="1204" width="42" height="21" rx="4" fill="#6EB1FF" stroke="#72869a"/>
 <text x="1053" y="1220" font-size="17" font-family="monospace">#6EB1FF</text>
-<rect x="1149" y="1204" width="42" height="21" rx="4" fill="#B9E5EE" stroke="#72869a"/>
-<text x="1200" y="1220" font-size="17" font-family="monospace">#B9E5EE</text>
+<rect x="1149" y="1204" width="42" height="21" rx="4" fill="#B9E2EE" stroke="#72869a"/>
+<text x="1200" y="1220" font-size="17" font-family="monospace">#B9E2EE</text>
 <text x="672" y="1255" font-size="17" fill="#ffffff">warped_forest</text>
 <text x="1053" y="1255" font-size="17" font-family="monospace">—</text>
 <rect x="1149" y="1239" width="42" height="21" rx="4" fill="#1A051A" stroke="#72869a"/>
@@ -395,19 +395,19 @@
 <text x="672" y="1290" font-size="17" fill="#ffffff">windswept_forest</text>
 <rect x="1002" y="1274" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="1290" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="1274" width="42" height="21" rx="4" fill="#BAD3FF" stroke="#72869a"/>
-<text x="1200" y="1290" font-size="17" font-family="monospace">#BAD3FF</text>
+<rect x="1149" y="1274" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="1290" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="672" y="1325" font-size="17" fill="#ffffff">windswept_gravelly_hills</text>
 <rect x="1002" y="1309" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="1325" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="1309" width="42" height="21" rx="4" fill="#BAD3FF" stroke="#72869a"/>
-<text x="1200" y="1325" font-size="17" font-family="monospace">#BAD3FF</text>
+<rect x="1149" y="1309" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="1325" font-size="17" font-family="monospace">#B3CDFF</text>
 <rect x="664" y="1337" width="620" height="34" fill="#192c40"/>
 <text x="672" y="1360" font-size="17" fill="#ffffff">windswept_hills</text>
 <rect x="1002" y="1344" width="42" height="21" rx="4" fill="#80A8FF" stroke="#72869a"/>
 <text x="1053" y="1360" font-size="17" font-family="monospace">#80A8FF</text>
-<rect x="1149" y="1344" width="42" height="21" rx="4" fill="#BAD3FF" stroke="#72869a"/>
-<text x="1200" y="1360" font-size="17" font-family="monospace">#BAD3FF</text>
+<rect x="1149" y="1344" width="42" height="21" rx="4" fill="#B3CDFF" stroke="#72869a"/>
+<text x="1200" y="1360" font-size="17" font-family="monospace">#B3CDFF</text>
 <text x="672" y="1395" font-size="17" fill="#ffffff">windswept_savanna</text>
 <rect x="1002" y="1379" width="42" height="21" rx="4" fill="#6EB1FF" stroke="#72869a"/>
 <text x="1053" y="1395" font-size="17" font-family="monospace">#6EB1FF</text>
@@ -417,6 +417,6 @@
 <text x="672" y="1430" font-size="17" fill="#ffffff">wooded_badlands</text>
 <rect x="1002" y="1414" width="42" height="21" rx="4" fill="#E6E0C8" stroke="#72869a"/>
 <text x="1053" y="1430" font-size="17" font-family="monospace">#E6E0C8</text>
-<rect x="1149" y="1414" width="42" height="21" rx="4" fill="#D9D0AA" stroke="#72869a"/>
-<text x="1200" y="1430" font-size="17" font-family="monospace">#D9D0AA</text>
+<rect x="1149" y="1414" width="42" height="21" rx="4" fill="#CCC08E" stroke="#72869a"/>
+<text x="1200" y="1430" font-size="17" font-family="monospace">#CCC08E</text>
 <text x="32" y="1503" font-size="16" fill="#b7c8db">Turkusowe nazwy oznaczają biomy SofronPack. Kreska oznacza brak widocznego nieba w Netherze.</text></g></svg>
