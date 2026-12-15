@@ -478,9 +478,9 @@ def main():
             check_mill()
             check_planted_oak()
             check_orchard_tree_ground()
+            check_ruin()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_village_grades()
-            check_ruin()
                 rcon("forceload add 16 16 63 63")
                 try:
                     deadline = time.monotonic() + 30

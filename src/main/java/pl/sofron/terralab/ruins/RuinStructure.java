@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -64,8 +65,8 @@ public final class RuinStructure extends Structure {
     }
 
     private static final class RuinPiece extends StructurePiece {
-        private static final List<EntityType<?>> MOBS = List.of(EntityType.SKELETON, EntityType.ZOMBIE,
-                EntityType.CREEPER, EntityType.SPIDER);
+        private static final List<EntityType<?>> MOBS = List.of(EntityTypes.SKELETON, EntityTypes.ZOMBIE,
+                EntityTypes.CREEPER, EntityTypes.SPIDER);
 
         RuinPiece(BlockPos center) {
             super(PIECE, 0, BoundingBox.fromCorners(center.offset(-10, -6, -9), center.offset(9, 22, 9)));
@@ -95,7 +96,7 @@ public final class RuinStructure extends Structure {
             BlockPos spawner = origin.offset(10, 3, 9);
             if (!clip.isInside(spawner)) return;
             if (world.getBlockEntity(spawner) instanceof SpawnerBlockEntity cage) {
-                cage.setEntityId(MOBS.get(random.nextInt(MOBS.size())), world.getLevel(), random, spawner);
+                cage.setEntityId(MOBS.get(random.nextInt(MOBS.size())), random);
             }
             for (var dir : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                 if (world.getBlockEntity(spawner.relative(dir)) instanceof ChestBlockEntity chest) {
