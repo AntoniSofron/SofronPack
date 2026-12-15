@@ -351,30 +351,39 @@ def check_slab_torches():
         rcon("setblock 38 264 38 minecraft:air")
         expect("block 38 265 38 minecraft:air")
 
-def check_plains_village():
+def check_village_grades():
     import tempfile
     with tempfile.TemporaryDirectory() as classes:
         subprocess.run(["javac", "-d", classes,
                         "src/main/java/pl/sofron/terralab/villages/VillageGrade.java",
                         "scripts/VillageGradeCheck.java"], cwd=ROOT, check=True)
         subprocess.run(["java", "-cp", classes, "pl.sofron.terralab.villages.VillageGradeCheck"], check=True)
-    result = rcon("locate structure minecraft:village_plains")
+
+def check_ruin():
+    result = rcon("locate structure sofronpack:ruine_1")
     match = re.search(r"\[(-?\d+), [^,]+, (-?\d+)\]", result)
-    if not match:
-        raise AssertionError(f"Could not locate the plains village: {result}")
-    x, z = map(int, match.groups())
-    rcon(f"forceload add {x-48} {z-48} {x+48} {z+48}")
+    assert match, result
+    x, z = (int(coord) // 16 * 16 + 8 for coord in match.groups())
+    region = f"{x-16} {z-16} {x+16} {z+16}"
+    rcon(f"forceload add {region}")
     try:
         deadline = time.monotonic() + 90
-        command = f"execute positioned {x} 100 {z} if entity @e[type=minecraft:villager,distance=..130]"
-        while "Test passed" not in rcon(command):
-            if time.monotonic() >= deadline:
-                raise AssertionError(f"Village at {x}, {z} did not populate")
+        while "Test passed" not in rcon(f"execute if loaded {x} 80 {z}"):
+            assert time.monotonic() < deadline, result
             time.sleep(1)
-        check_fountain_stone(x, z)
-        print("PASS: naturally generated plains village populated", result, flush=True)
+        for y in range(63, 320):
+            if "Test passed" in rcon(f"execute if block {x} {y} {z} minecraft:spawner"):
+                break
+        else:
+            raise AssertionError(f"No spawner at {x}, {z}: {result}")
+        mob = rcon(f"data get block {x} {y} {z} SpawnData.entity.id")
+        assert any("minecraft:" + name in mob for name in ("skeleton", "zombie", "creeper", "spider")), mob
+        for dx, dz in ((1,0), (-1,0), (0,1), (0,-1)):
+            loot = rcon(f"data get block {x+dx} {y} {z+dz} LootTable")
+            assert "minecraft:chests/simple_dungeon" in loot, loot
+        print("PASS: natural ruin with four dungeon chests", result, mob, flush=True)
     finally:
-        rcon(f"forceload remove {x-48} {z-48} {x+48} {z+48}")
+        rcon(f"forceload remove {region}")
 
 def main():
     RUN.mkdir(parents=True, exist_ok=True)
@@ -470,7 +479,8 @@ def main():
             check_planted_oak()
             check_orchard_tree_ground()
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
-                check_plains_village()
+                check_village_grades()
+            check_ruin()
                 rcon("forceload add 16 16 63 63")
                 try:
                     deadline = time.monotonic() + 30

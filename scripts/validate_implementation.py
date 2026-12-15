@@ -205,12 +205,19 @@ assert swamp['temperature'] == 0.8 and swamp['downfall'] == 0.9
 village_types = {f'village_{biome}' for biome in ('plains','desert','taiga','savanna','snowy')}
 structure_files = {p for p in data if p.parts[-3:-1] in {('worldgen','structure'), ('worldgen','structure_set')}}
 village_set = ROOT / 'minecraft/worldgen/structure_set/villages.json'
-assert structure_files == {ROOT / f'minecraft/worldgen/structure/{name}.json' for name in village_types} | {village_set}
+camp_set = ROOT / 'minecraft/worldgen/structure_set/abandoned_camp.json'
+ruin_set = ROOT / 'sofronpack/worldgen/structure_set/ruins.json'
+ruin = ROOT / 'sofronpack/worldgen/structure/ruine_1.json'
+assert len(data[camp_set]['structures']) == 18
+assert data[ruin]['type'] == 'sofronpack:ruin'
+assert data[ruin_set]['structures'] == [{'structure': 'sofronpack:ruine_1', 'weight': 1}]
+assert (ROOT / 'sofronpack/structure/ruine_1.nbt').is_file()
+assert structure_files == {ROOT / f'minecraft/worldgen/structure/{name}.json' for name in village_types} | {village_set, camp_set, ruin_set, ruin}
 for name in village_types:
     structure = data[ROOT / f'minecraft/worldgen/structure/{name}.json']
     assert structure['type'] == 'sofronpack:village' and structure['biomes'] == ('minecraft:plains' if name == 'village_plains' else f'#minecraft:has_structure/{name}')
 assert data[village_set]['structures'] == [{'structure': 'minecraft:village_plains', 'weight': 1}]
-assert data[village_set]['placement']['frequency'] == 0.2
+assert data[village_set]['placement']['frequency'] == data[camp_set]['placement']['frequency'] == 0.0
 assert not any("sofron_pack" in p.parts for p in data), "Legacy namespace prohibited"
 vanilla_sky = {
     'swamp': '#78a7ff',
