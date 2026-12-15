@@ -2,8 +2,8 @@
   "placement": {
     "type": "minecraft:random_spread",
     "salt": 58390147,
-    "spacing": 12,
-    "separation": 5
+    "spacing": 27,
+    "separation": 11
   },
   "structures": [
     {"structure": "sofronpack:ruine_1", "weight": 1}
