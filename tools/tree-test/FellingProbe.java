@@ -87,12 +87,27 @@ public final class FellingProbe {
                         new ExperienceOrb(w,104,280,104,10).playerTouch(player);
                         if (Math.abs(100-pick.getDamageValue()-10*value(MENDING))>1)
                             throw new AssertionError("XP repair " + pick.getDamageValue());
-                        int stone=0, diamonds=0;
+                        var shovel=new ItemStack(Items.DIAMOND_SHOVEL);
+                        shovel.enchant(w.registryAccess().getOrThrow(Enchantments.FORTUNE),3);
+                        for (var tool : new ItemStack[]{ItemStack.EMPTY,shovel}) {
+                            player.setItemInHand(InteractionHand.MAIN_HAND,tool);
+                            for (var block : new Block[]{Blocks.DIRT,Blocks.SAND,Blocks.RED_SAND,Blocks.OAK_LOG}) {
+                                for (int n=0;n<64;n++) {
+                                    var drops=Block.getDrops(block.defaultBlockState(),w,p,null,player,tool);
+                                    if (drops.size()!=1 || !drops.getFirst().is(block.asItem()) || drops.getFirst().getCount()!=1)
+                                        throw new AssertionError("Unexpected Fortune drops for " + block + ": " + drops);
+                                }
+                            }
+                        }
+                        player.setItemInHand(InteractionHand.MAIN_HAND,pick);
+                        int diamonds=0;
                         for (int n=0;n<64;n++) {
-                            stone+=Block.getDrops(Blocks.STONE.defaultBlockState(),w,p,null,player,pick).getFirst().getCount();
+                            var stone=Block.getDrops(Blocks.STONE.defaultBlockState(),w,p,null,player,pick);
+                            if (stone.size()!=1 || !stone.getFirst().is(Items.COBBLESTONE) || stone.getFirst().getCount()!=1)
+                                throw new AssertionError("Stone drops " + stone);
                             diamonds+=Block.getDrops(Blocks.DIAMOND_ORE.defaultBlockState(),w,p,null,player,pick).getFirst().getCount();
                         }
-                        if (stone<=64 || diamonds<=64 || pick.isEnchanted()) throw new AssertionError("Fortune " + stone + "/" + diamonds);
+                        if (diamonds<=64 || pick.isEnchanted()) throw new AssertionError("Fortune " + diamonds);
                         pick.enchant(w.registryAccess().getOrThrow(Enchantments.SILK_TOUCH),1);
                         for (int n=0;n<16;n++) {
                             var drop=Block.getDrops(Blocks.DIAMOND_ORE.defaultBlockState(),w,p,null,player,pick).getFirst();
