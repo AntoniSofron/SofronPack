@@ -12,6 +12,7 @@
     ],
     "client": [
       "pl.sofron.terralab.trees.BirchColors",
+      "pl.sofron.cycles.CycleHud",
       "pl.sofron.light.SofronPackLightClient"
     ]
   },
@@ -25,6 +26,7 @@
     "sodium": "=0.9.4"
   },
   "mixins": [
+    "sofron-cycles.mixins.json",
     "sofron-trees.mixins.json",
     "sofron-soil.mixins.json",
     "sofron.mixins.json",

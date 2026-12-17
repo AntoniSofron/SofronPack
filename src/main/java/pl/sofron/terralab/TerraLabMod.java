@@ -21,6 +21,7 @@ public final class TerraLabMod implements ModInitializer {
         pl.sofron.terralab.garden.GardenContent.register();
         pl.sofron.terralab.trees.TreeFelling.register();
         VillageStructure.register();
+        pl.sofron.cycles.Cycles.register();
         pl.sofron.terralab.ruins.RuinStructure.register();
         pl.sofron.atmosphere.SofronCloudAirflow.warmUp();
         pl.sofron.extended.ExtendedWorldPrefetch.register();

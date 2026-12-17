@@ -93,6 +93,7 @@ public abstract class SofronMinimalDebugOverlayMixin {
                 width = window.getWidth() / debugScale;
             }
             extractLines(graphics, left, true, width);
+            pl.sofron.cycles.CycleHud.draw(graphics, mc);
             if (!right.isEmpty()) extractLines(graphics, right, false, width);
         } finally {
             graphics.pose().popMatrix();
