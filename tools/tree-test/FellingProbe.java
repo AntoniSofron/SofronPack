@@ -1,6 +1,13 @@
 package pl.sofron.terralab;
 
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.enchantment.Enchantments;
+import static pl.sofron.cycles.CalendarRules.Effect.*;
+import static pl.sofron.cycles.Cycles.value;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,6 +64,49 @@ public final class FellingProbe {
             for (int x=0;x<2;x++) for (int z=0;z<2;z++) for (int y=0;y<4;y++)
                 if (!w.getBlockState(p.offset(x,y,z)).isAir()) throw new AssertionError("2x2");
             System.out.println("PASS: axe cuts, sneaking, 19 species, trunk base, durability, branches and 2x2");
+            // Only the disposable smoke server runs this probe. Cross two day boundaries
+            // via the actual clock and restore it before the other RCON tests.
+            var clock=w.registryAccess().getOrThrow(WorldClocks.OVERWORLD);
+            long start=w.getOverworldClockTime();
+            server.clockManager().setTotalTicks(clock,50L*24000+18000);
+            int[] step={0};
+            ServerTickEvents.END_SERVER_TICK.register(current -> {
+                if (step[0]>=3) return;
+                switch (step[0]++) {
+                    case 0 -> {
+                        if (Math.abs(value(PLANTS)-.44)>1e-8 || Math.abs(value(WOOD_SPAWN)+value(YANG_SPAWN)-.88)>1e-8)
+                            throw new AssertionError("Tiger day " + value(PLANTS));
+                        current.clockManager().setTotalTicks(clock,56L*24000+10000);
+                    }
+                    case 1 -> {
+                        if (value(PLANTS)!=0 || value(MENDING)<=2) throw new AssertionError("Metal day");
+                        var pick=new ItemStack(Items.DIAMOND_PICKAXE);
+                        player.setItemInHand(InteractionHand.MAIN_HAND,pick);
+                        pick.setDamageValue(100);
+                        player.takeXpDelay=0;
+                        new ExperienceOrb(w,104,280,104,10).playerTouch(player);
+                        if (Math.abs(100-pick.getDamageValue()-10*value(MENDING))>1)
+                            throw new AssertionError("XP repair " + pick.getDamageValue());
+                        int stone=0, diamonds=0;
+                        for (int n=0;n<64;n++) {
+                            stone+=Block.getDrops(Blocks.STONE.defaultBlockState(),w,p,null,player,pick).getFirst().getCount();
+                            diamonds+=Block.getDrops(Blocks.DIAMOND_ORE.defaultBlockState(),w,p,null,player,pick).getFirst().getCount();
+                        }
+                        if (stone<=64 || diamonds<=64 || pick.isEnchanted()) throw new AssertionError("Fortune " + stone + "/" + diamonds);
+                        pick.enchant(w.registryAccess().getOrThrow(Enchantments.SILK_TOUCH),1);
+                        for (int n=0;n<16;n++) {
+                            var drop=Block.getDrops(Blocks.DIAMOND_ORE.defaultBlockState(),w,p,null,player,pick).getFirst();
+                            if (!drop.is(Items.DIAMOND_ORE) || drop.getCount()!=1) throw new AssertionError("Silk Touch");
+                        }
+                        player.setItemInHand(InteractionHand.MAIN_HAND,axe);
+                        current.clockManager().setTotalTicks(clock,start);
+                    }
+                    case 2 -> {
+                        if (value(MENDING)!=0 || value(FORTUNE)!=0) throw new AssertionError("Metal persisted");
+                        System.out.println("PASS: celestial clock, XP repair, Fortune, Silk Touch and reset");
+                    }
+                }
+            });
         });
     }
 }

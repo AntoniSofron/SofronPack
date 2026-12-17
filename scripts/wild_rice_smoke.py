@@ -415,7 +415,7 @@ def main():
                 log.write(line)
                 log.flush()
                 lines.append(line)
-                if "ERROR" in line or "Done (" in line:
+                if "ERROR" in line or "Done (" in line or "PASS: celestial clock" in line:
                     print(line.rstrip(), flush=True)
         thread = threading.Thread(target=reader, daemon=True)
         thread.start()
@@ -479,6 +479,8 @@ def main():
             check_planted_oak()
             check_orchard_tree_ground()
             check_ruin()
+            if (ROOT / "src/main/java/pl/sofron/terralab/FellingProbe.java").exists() and not any("PASS: celestial clock" in line for line in lines):
+                raise AssertionError("Celestial integration probe did not finish")
             if os.environ.get("CHECK_PLAINS_VILLAGE"):
                 check_village_grades()
                 rcon("forceload add 16 16 63 63")
