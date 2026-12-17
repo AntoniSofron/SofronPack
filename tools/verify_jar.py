@@ -22,8 +22,12 @@ with zipfile.ZipFile(jar) as z:
     assert mod["id"] == "sofronpack" and mod["name"] == "SofronPack"
     assert mod["version"] == version
     assert len(mod["entrypoints"]["main"]) == 2
-    assert len(mod["entrypoints"]["client"]) == 2
-    assert len(mod["mixins"]) == 7
+    assert len(mod["entrypoints"]["client"]) == 3
+    assert len(mod["mixins"]) == 8
+    assert "pl.sofron.cycles.CycleHud" in mod["entrypoints"]["client"]
+    assert "sofron-cycles.mixins.json" in mod["mixins"]
+    for name in json.loads(z.read("sofron-cycles.mixins.json"))["mixins"]:
+        assert f"pl/sofron/cycles/mixin/{name}.class" in files
     assert "sofron-trees.mixins.json" in mod["mixins"]
     tree_mixins = json.loads(z.read("sofron-trees.mixins.json"))
     assert "SaplingGrowerMixin" in tree_mixins["mixins"]

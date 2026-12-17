@@ -28,9 +28,10 @@ abstract class GrowthCycles {
     private void cycleGrowth(BlockState state,ServerLevel level,BlockPos pos,RandomSource random,Operation<Void> tick) {
         tick.call(state,level,pos,random);
         Block b=state.getBlock();
+        Block soil=b instanceof pl.sofron.terralab.soil.SoilShape shape ? shape.soilBase() : b;
         double bonus;
-        if (b==Blocks.GRASS_BLOCK) bonus=value(GRASS);
-        else if (b==Blocks.MYCELIUM) bonus=value(MYCELIUM);
+        if (soil==Blocks.GRASS_BLOCK) bonus=value(GRASS);
+        else if (soil==Blocks.MYCELIUM) bonus=value(MYCELIUM);
         else if (b instanceof SaplingBlock) bonus=value(TREES);
         else if (b instanceof VegetationBlock || b instanceof GrowingPlantHeadBlock || b instanceof CactusBlock
                 || b instanceof SugarCaneBlock || b instanceof CocoaBlock || b instanceof BambooStalkBlock
