@@ -48,7 +48,7 @@ public final class Cycles {
     }
 
     record Sync(State state) implements CustomPacketPayload {
-        static final Type<Sync> ID = CustomPacketPayload.createType("sofronpack:cycles");
+        static final Type<Sync> ID = new Type<>(net.minecraft.resources.Identifier.parse("sofronpack:cycles"));
         public Type<Sync> type() { return ID; }
     }
 

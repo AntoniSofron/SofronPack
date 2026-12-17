@@ -19,7 +19,6 @@ import static pl.sofron.cycles.Cycles.value;
 import java.util.List;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.LavaFluid;
-import org.spongepowered.asm.mixin.gen.Invoker;
 
 @Mixin(ServerLevel.class)
 abstract class GrowthCycles {
@@ -43,12 +42,6 @@ abstract class GrowthCycles {
             tick.call(current,level,pos,random);
         }
     }
-}
-
-@Mixin(NaturalSpawner.SpawnState.class)
-interface SpawnLimits {
-    @Invoker("canSpawnForCategoryGlobal") boolean cycleGlobal(MobCategory type);
-    @Invoker("canSpawnForCategoryLocal") boolean cycleLocal(MobCategory type,ChunkPos pos);
 }
 
 @Mixin(NaturalSpawner.class)
