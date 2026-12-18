@@ -57,4 +57,20 @@ class ChunkLightBucketsTest {
         buckets.clear();
         assertTrue(buckets.affecting(2,0).isEmpty());
     }
+
+    @Test
+    void snapshotKeepsMasksAndLightSourcesIndependentAcrossWorldUpdates() {
+        var index = new ChunkLightBuckets();
+        index.replace(0,0,List.of(light(4,4,10)));
+        index.geometry().replace(0,0,new StationaryOcclusion.Column(0,new long[][]{null}));
+        var copy = index.snapshot();
+        index.geometry().remove(0,0);
+        index.replace(0,0,List.of(light(4,4,3)));
+        assertFalse(copy.geometry().blocks(1,1,1));
+        assertTrue(index.geometry().blocks(1,1,1));
+        assertEquals(10, copy.affecting(0,0).getFirst().radius());
+        copy.remove(0,0);
+        assertEquals(0,copy.sourceCount());
+        assertEquals(1,index.sourceCount());
+    }
 }

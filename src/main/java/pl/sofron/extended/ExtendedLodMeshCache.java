@@ -113,8 +113,13 @@ public final class ExtendedLodMeshCache {
                     for (var it = files.iterator(); it.hasNext();) {
                         Path file = it.next();
                         if (!TILE_NAME.matcher(file.getFileName().toString()).matches()) continue;
-                        var attr = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
-                        if (attr.isRegularFile()) entries.add(new Entry(file, attr.size(), attr.lastModifiedTime().toMillis()));
+                        try {
+                            var attr = Files.readAttributes(file, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                            if (attr.isRegularFile()) entries.add(new Entry(file, attr.size(), attr.lastModifiedTime().toMillis()));
+                        } catch (java.nio.file.NoSuchFileException removed) {
+                            // A single disappearing tile must not invalidate the entire index.
+                            continue;
+                        }
                     }
                 }
                 entries.sort(Comparator.comparingLong(Entry::modified));

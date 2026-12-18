@@ -255,7 +255,11 @@ public final class ExtendedWorldPrefetch {
         // Throttle hard as soon as server tick duration becomes critical.
         if (!ExtendedWorldConfig.get().pregenerateDistantChunks || pending >= MAX_PENDING
                 || (busyServer && ticks % 4 != 0)) return;
-        int submitBudget = busyServer ? 1 : stageIndex == 0 ? 8 : stageIndex == 1 ? 6 : 4;
+        // A healthy server tick does not imply a healthy render thread. Let
+        // existing tickets drain before submitting more distant generation.
+        boolean pressure = LodFramePacing.pressured(System.nanoTime());
+        if (pressure && (pending >= 3 || (ticks & 1) != 0)) return;
+        int submitBudget = (busyServer || pressure) ? 1 : stageIndex == 0 ? 8 : stageIndex == 1 ? 6 : 4;
         if (!busyServer) {
             submitBudget = Math.min(submitBudget, captureCost.budget(8, 3_000_000L));
         }
@@ -276,7 +280,7 @@ public final class ExtendedWorldPrefetch {
         int ticketLevel = ChunkLevel.byStatus(ChunkStatus.FEATURES);
         // Include the scheduler anchor drift, then reject actual out-of-range requests.
         long deadline=System.nanoTime()+750_000L;
-        while (submitted < submitBudget && pending < MAX_PENDING && inspected < 4096) {
+        while (submitted < submitBudget && pending < (pressure ? 3 : MAX_PENDING) && inspected < 4096) {
             if (cursor>=limit || stageIndex>=ExtendedLodStages.count()) break;
             if ((inspected&63)==0 && System.nanoTime()>=deadline) break;
             int first = ExtendedLodStages.startInclusive(stageIndex);

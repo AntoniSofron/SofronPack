@@ -64,7 +64,11 @@ public final class ExtendedTerrainPreview {
         final ChunkGenerator generator;
         final RandomState random;
         final LevelHeightAccessor heights;
-        final ConcurrentHashMap<Long, Tile> tiles = new ConcurrentHashMap<>();
+        // Long.hashCode on packed coordinates maps whole diagonals to one bin.
+        private record TileKey(int x, int z) {
+            @Override public int hashCode() { return x * 0x9e3779b9 + z; }
+        }
+        final ConcurrentHashMap<TileKey, Tile> tiles = new ConcurrentHashMap<>();
         final ConcurrentLinkedQueue<Long> changes = new ConcurrentLinkedQueue<>();
         final Long2ObjectLinkedOpenHashMap<Sample> samples = new Long2ObjectLinkedOpenHashMap<>(2048);
         NoiseBiomeResolver biomes;
@@ -101,7 +105,7 @@ public final class ExtendedTerrainPreview {
                 // Spend the densest height probes inside the first 48 chunks.
                 if (spacing == 8 && Math.max(Math.abs(dx), Math.abs(dz)) > 12) return;
                 int tx = cx + dx, tz = cz + dz;
-                long key = ExtendedVoxelStore.pack(tx, tz);
+                TileKey key = new TileKey(tx, tz);
                 Tile previous = tiles.get(key);
                 if (previous != null && previous.spacing <= spacing) continue;
                 // No predictions are consumed for fully captured chunks, even in the first pass.
@@ -118,7 +122,7 @@ public final class ExtendedTerrainPreview {
                                 : sample(tx * 64 + spacing * x, tz * 64 + spacing * z);
                 }
                 tiles.put(key, new Tile(nodes, spacing, heights.getMinY(), generator.getSeaLevel()));
-                changes.add(key);
+                changes.add(ExtendedVoxelStore.pack(tx, tz));
             }
         }
 
@@ -135,8 +139,8 @@ public final class ExtendedTerrainPreview {
                 do {
                     target = requested;
                     int cx = (int)(target.center >> 32), cz = (int)target.center;
-                    tiles.keySet().removeIf(k -> Math.abs((int)(k >> 32) - cx) > RADIUS + 2
-                            || Math.abs((int)(long)k - cz) > RADIUS + 2);
+                    tiles.keySet().removeIf(k -> Math.abs(k.x - cx) > RADIUS + 2
+                            || Math.abs(k.z - cz) > RADIUS + 2);
                     int radius = target.radius;
                     for (int spacing = 32; spacing >= 8 && active == this && target == requested; spacing /= 2)
                         refine(target, cx, cz, spacing, radius);
@@ -176,7 +180,7 @@ public final class ExtendedTerrainPreview {
 
     public static Tile get(int chunkX, int chunkZ) {
         Session s = active;
-        return s == null ? null : s.tiles.get(ExtendedVoxelStore.pack(Math.floorDiv(chunkX, 4), Math.floorDiv(chunkZ, 4)));
+        return s == null ? null : s.tiles.get(new Session.TileKey(Math.floorDiv(chunkX, 4), Math.floorDiv(chunkZ, 4)));
     }
     public static Long pollChanged() { Session s = active; return s == null ? null : s.changes.poll(); }
     public static void clear() { active = null; }

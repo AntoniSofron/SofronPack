@@ -71,6 +71,7 @@ public final class ExtendedWorldLodRenderer {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(job -> {
         Thread thread = new Thread(job, "SofronPack-LOD-Mesh");
         thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY - 1);
         return thread;
     });
     private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh(true);
@@ -114,7 +115,7 @@ public final class ExtendedWorldLodRenderer {
     // visible set when a culling input or the underlying mesh collection changes.
     private static final class Visible {
         GpuTile tile;
-        float x,z;
+        int vertexOffset;
         Visible next;
     }
     private static final Visible[] bands=new Visible[FAR/TILE+2];
@@ -196,6 +197,13 @@ public final class ExtendedWorldLodRenderer {
         return new pl.sofron.extended.LodRgbLighting.Settings(enabled,radius,rules);
     }
 
+    private static boolean pressure;
+    private static long workDeadline;
+
+    // Each queue still advances at least one step. Avoid stacking the full
+    // budgets of horizon discovery, retirement, uploads and new meshes.
+    private static boolean exhausted() { return System.nanoTime() >= workDeadline; }
+
     private static void prepareFrameInternal(double cameraX, double cameraZ) {
         Minecraft mc = Minecraft.getInstance();
         if (!ExtendedWorldConfig.get().enabled || mc.level == null
@@ -258,6 +266,9 @@ public final class ExtendedWorldLodRenderer {
                 if (expiredDirty.isEmpty()) expiredDirty.addAll(DIRTY);
             }
         }
+        long workStart = System.nanoTime();
+        pressure = pl.sofron.extended.LodFramePacing.beginFrame(workStart);
+        workDeadline = workStart + (pressure ? 850_000L : 2_500_000L);
         scanHorizon(meshCache, minTX, maxTX, minTZ, maxTZ, cx, cz);
         retireOutOfRange(minTX, maxTX, minTZ, maxTZ);
 
@@ -267,7 +278,7 @@ public final class ExtendedWorldLodRenderer {
         long changesStart = System.nanoTime();
         int halo = lightingSettings.halo();
         for (int i = 0; i < 2048; i++) {
-            if (i > 0 && (i & 31) == 0 && System.nanoTime() - changesStart >= 600_000L) break;
+            if (i > 0 && (i & 31) == 0 && (exhausted() || System.nanoTime() - changesStart >= 600_000L)) break;
             Long changed = ExtendedVoxelStore.pollChanged();
             if (changed == null) break;
             int x = (int)(changed >> 32), z = (int)(long)changed;
@@ -277,7 +288,7 @@ public final class ExtendedWorldLodRenderer {
                         markDirty(ExtendedVoxelStore.pack(nx, nz));
         }
         for (int i = 0; i < 256; i++) {
-            if (i > 0 && (i & 15) == 0 && System.nanoTime() - changesStart >= 800_000L) break;
+            if (i > 0 && (i & 15) == 0 && (exhausted() || System.nanoTime() - changesStart >= 800_000L)) break;
             Long key = ExtendedTerrainPreview.pollChanged();
             if (key == null) break;
             int x = (int)(key >> 32), z = (int)(long)key;
@@ -316,7 +327,7 @@ public final class ExtendedWorldLodRenderer {
             for (int scanned = 0;
                     reprioritizeCursor < reprioritize.size() && scanned < 128;
                     scanned++) {
-                if (scanned > 0 && System.nanoTime() - priorityStart >= 600_000L)
+                if (scanned > 0 && (exhausted() || System.nanoTime() - priorityStart >= 600_000L))
                     break;
                 enqueue(reprioritize.getLong(reprioritizeCursor++));
             }
@@ -328,7 +339,7 @@ public final class ExtendedWorldLodRenderer {
             int freshJobs = 0;
             for (int rebuilt = 0; rebuilt < JOBS_PER_FRAME && pending.size() < MAX_PENDING; ) {
                 // Stale candidates after a camera move also consume the budget.
-                if (System.nanoTime() >= meshDeadline) break;
+                if ((rebuilt > 0 && exhausted()) || System.nanoTime() >= meshDeadline) break;
                 var candidate = pollCandidate();
                 if (candidate == null) break;
                 long key = candidate.key();
@@ -343,8 +354,11 @@ public final class ExtendedWorldLodRenderer {
                     enqueue(key);
                     break;
                 }
+                if (!scheduleTile(tx, tz, cx, cz, meshDeadline)) {
+                    enqueue(key);
+                    break;
+                }
                 DIRTY.remove(key);
-                scheduleTile(tx, tz, cx, cz);
                 rebuilt++;
                 if (!cached) freshJobs++;
             }
@@ -375,7 +389,7 @@ public final class ExtendedWorldLodRenderer {
         long start = System.nanoTime();
         for (int scanned = 0; horizonCursor < horizonLimit
                 && scanned < HORIZON_TILES_PER_FRAME; scanned++) {
-            if (scanned > 0 && System.nanoTime() - start >= HORIZON_SCAN_TIME_NS)
+            if (scanned > 0 && (exhausted() || System.nanoTime() - start >= HORIZON_SCAN_TIME_NS))
                 break;
             long offset = HORIZON_ORDER[horizonCursor++];
             int tx = horizonAnchorTX + (int)(offset >> 32);
@@ -405,7 +419,7 @@ public final class ExtendedWorldLodRenderer {
     private static void retireOutOfRange(int minTX, int maxTX, int minTZ, int maxTZ) {
         long start = System.nanoTime();
         for (int retired = 0; retired < 128; retired++) {
-            if (retired > 0 && System.nanoTime() - start >= 600_000L) break;
+            if (retired > 0 && (exhausted() || System.nanoTime() - start >= 600_000L)) break;
             if (!expiredMeshes.isEmpty()) {
                 long key = expiredMeshes.removeLong(expiredMeshes.size() - 1);
                 int tx = (int)(key >> 32), tz = (int)key;
@@ -426,7 +440,7 @@ public final class ExtendedWorldLodRenderer {
         }
     }
 
-    private static void collectVisible(CameraTransform camera,float horizon) {
+    private static void collectVisible(CameraTransform camera,float horizon,int anchorX,int anchorZ) {
         visibilityValid=false;
         lastClip.set(clipFromWorld);
         lastX=camera.x; lastY=camera.y; lastZ=camera.z;
@@ -455,7 +469,7 @@ public final class ExtendedWorldLodRenderer {
             if (used==pool.size()) pool.add(new Visible());
             Visible node=pool.get(used++);
             node.tile=tile;
-            node.x=x; node.z=z;
+            node.vertexOffset = LodTileOffset.encode(tx, tz, anchorX, anchorZ);
             node.next=bands[band];
             bands[band]=node;
         }
@@ -482,26 +496,26 @@ public final class ExtendedWorldLodRenderer {
             float horizon = WorldVisibility.blocks();
             Vector4f fade=new Vector4f(handoffStart*16f,handoffEnd*16f,1f,1f);
             farProjection.mul(matrices.modelView(), clipFromWorld);
+            // Cancel large world coordinates in double precision before converting
+            // to float. All visible tiles share one transform and one binding.
+            int anchorX = LodTileOffset.anchor(camera.x);
+            int anchorZ = LodTileOffset.anchor(camera.z);
             if (!visibilityValid || camera.x!=lastX || camera.y!=lastY || camera.z!=lastZ
                     || horizon!=lastHorizon || handoffStart!=lastStart || !clipFromWorld.equals(lastClip))
-                collectVisible(camera,horizon);
+                collectVisible(camera,horizon,anchorX,anchorZ);
+            if (used == 0) return;
+            var offset = new Vector3f((float)(anchorX * 64.0 - camera.x), (float)-camera.y,
+                    (float)(anchorZ * 64.0 - camera.z));
+            var transform = RenderSystem.getDynamicUniforms().writeTransform(
+                    new Matrix4f(matrices.modelView()), fade, offset, identityTexture);
+            pass.setUniform("DynamicTransforms", transform);
             for (Visible head:bands) for (Visible node=head;node!=null;node=node.next) {
                 GpuTile tile=node.tile;
-                float x=node.x,z=node.z;
-                Matrix4f relative = new Matrix4f(matrices.modelView()).translate(
-                        x, (float)-camera.y, z);
-                var transform = RenderSystem.getDynamicUniforms().writeTransform(
-                        // Full material alpha: fog is now calculated
-                        // exclusively from the shared Minecraft Fog uniforms.
-                        relative, fade,
-                        new Vector3f(x, (float)-camera.y, z),
-                        identityTexture);
-                pass.setUniform("DynamicTransforms", transform);
                 // One packed quad = one GPU instance. Six shared indices
                 // emit the four reconstructed corners in the vertex shader.
                 // Each tile uses just ONE draw, even for >32,768 quads.
                 pass.setVertexBuffer(0, tile.vertices);
-                pass.drawIndexed(6, tile.quads, 0, 0, 0);
+                pass.drawIndexed(6, tile.quads, 0, node.vertexOffset, 0);
                 if (!loggedFirstDraw) {
                     loggedFirstDraw = true;
                     System.out.println("[SofronPack] Textured Extended World GPU draw issued: "
@@ -634,7 +648,7 @@ public final class ExtendedWorldLodRenderer {
         return result;
     }
 
-    private static void scheduleTile(int tx, int tz, int cx, int cz) {
+    private static boolean scheduleTile(int tx, int tz, int cx, int cz, long deadline) {
         long key = ExtendedVoxelStore.pack(tx, tz);
         long detail = detailAt(tx, tz, cx, cz);
         boolean preview = !MESHES.containsKey(key);
@@ -642,7 +656,7 @@ public final class ExtendedWorldLodRenderer {
         // reaches the GPU, refresh it using any newly sampled live preview.
         // Existing on-screen tiles still update directly as before.
         boolean refreshedPreview = REFRESHED_PREVIEWS.contains(key) && !preview;
-        if (refreshedPreview) REFRESHED_PREVIEWS.remove(key);
+
         Path meshCache = ExtendedVoxelStore.meshCacheDirectory();
 
         var chunks = new ExtendedVoxelStore.VoxelChunk[(TILE + 2) * (TILE + 2)];
@@ -670,7 +684,9 @@ public final class ExtendedWorldLodRenderer {
             for(int zz=-halo;zz<TILE+halo;zz++)for(int xx=-halo;xx<TILE+halo;xx++)
                 lightingChunks[at++]=ExtendedVoxelStore.get(tx*TILE+xx,tz*TILE+zz);
         }
-        var materials = ATLAS.snapshot(lightingChunks);
+        var materials = ATLAS.snapshot(lightingChunks, Math.min(deadline, workDeadline));
+        if (materials == null) return false;
+        if (refreshedPreview) REFRESHED_PREVIEWS.remove(key);
         var surface = surfaces;
         var volume = volumes;
         var lights = lightBuilder;
@@ -734,6 +750,7 @@ public final class ExtendedWorldLodRenderer {
         // Keep the actual per-chunk detail map even for completely generated
         // tiles. The previous -2 sentinel permanently locked them at 1x1.
         pending.put(key, new Pending(detail, task, firstSurface));
+        return true;
     }
 
     private static void finishMeshes(int minX, int maxX, int minZ, int maxZ, int cx, int cz) {
@@ -742,7 +759,7 @@ public final class ExtendedWorldLodRenderer {
         int uploaded = 0, transferredBytes = 0;
         long startUpload = System.nanoTime();
         while (jobs.hasNext() && uploaded < GPU_UPLOADS_PER_FRAME) {
-            if (uploaded > 0 && System.nanoTime() - startUpload >= GPU_UPLOAD_TIME_BUDGET_NS)
+            if (uploaded > 0 && (exhausted() || System.nanoTime() - startUpload >= GPU_UPLOAD_TIME_BUDGET_NS))
                 break; // GPU work is amortized over frames, never discarded.
             var entry = jobs.next();
             var job = entry.getValue();
@@ -760,6 +777,7 @@ public final class ExtendedWorldLodRenderer {
             if (bytes > GPU_BYTES_PER_FRAME) {
                 if (stagedRegion != null && stagedKey != key) continue;
                 int budget = GPU_BYTES_PER_FRAME - transferredBytes;
+                if (pressure) budget = Math.min(budget, 256 * 1024);
                 if (budget == 0) break;
                 if (stagedRegion == null) {
                     if (geometryArena == null) geometryArena = new ExtendedGpuGeometryArena(device);

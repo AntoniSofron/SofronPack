@@ -18,7 +18,7 @@ import pl.sofron.extended.ExtendedVoxelMesher;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.List;
@@ -30,11 +30,10 @@ import java.util.Map;
  * or custom fake noise textures.
  */
 public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialResolver {
-    private final Map<String, ExtendedVoxelMesher.MaterialUV[]> materials = new HashMap<>();
-    private final Map<String, ExtendedVoxelMesher.ModelFace[]> shapes = new HashMap<>();
+    private Map<String, ExtendedVoxelMesher.MaterialUV[]> materials = new ConcurrentHashMap<>();
+    private Map<String, ExtendedVoxelMesher.ModelFace[]> shapes = new ConcurrentHashMap<>();
     private final Set<String[]> resolvedPalettes = Collections.newSetFromMap(new WeakHashMap<>());
     private ExtendedVoxelMesher.MaterialResolver published;
-    private int publishedSize;
     private Object previousModels;
     private static final Direction[] FACES = {
             Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH,
@@ -44,8 +43,10 @@ public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialRes
     public void clear() {
         resolvedPalettes.clear();
         published = null;
-        materials.clear();
-        shapes.clear();
+        // Old jobs retain their generation until completion. Never clear a
+        // live worker's tables, and never copy the entire atlas on a new ID.
+        materials = new ConcurrentHashMap<>();
+        shapes = new ConcurrentHashMap<>();
         previousModels = null;
     }
 
@@ -70,22 +71,27 @@ public final class ExtendedVoxelAtlas implements ExtendedVoxelMesher.MaterialRes
     }
 
     /** Resolve live game models here before handing immutable UV tables to the worker. */
-    ExtendedVoxelMesher.MaterialResolver snapshot(pl.sofron.extended.ExtendedVoxelStore.VoxelChunk[] chunks) {
+    ExtendedVoxelMesher.MaterialResolver snapshot(pl.sofron.extended.ExtendedVoxelStore.VoxelChunk[] chunks, long deadline) {
         if (published == null) {
             for (String name : pl.sofron.extended.ExtendedTerrainPreview.MATERIALS)
                 if (!name.equals("minecraft:air")) materials.computeIfAbsent(name, this::extract);
         }
+        // Model baking must stay on the client thread. Stop between new IDs
+        // and retry the tile next frame. Already resolved IDs survive retries.
+        boolean extracted = false;
         for (var chunk : chunks) {
             if (chunk == null || resolvedPalettes.contains(chunk.palette())) continue;
             for (String name : chunk.palette()) {
-                if (!name.equals("minecraft:air")) materials.computeIfAbsent(name, this::extract);
+                if (name.equals("minecraft:air") || materials.containsKey(name)) continue;
+                if (extracted && System.nanoTime() >= deadline) return null;
+                materials.put(name, extract(name));
+                extracted = true;
             }
             resolvedPalettes.add(chunk.palette());
         }
-        if (published != null && publishedSize == materials.size()) return published;
-        var table = Map.copyOf(materials);
-        var models = Map.copyOf(shapes);
-        publishedSize = table.size();
+        if (published != null) return published;
+        var table = materials;
+        var models = shapes;
         published = new ExtendedVoxelMesher.MaterialResolver() {
             public ExtendedVoxelMesher.MaterialUV face(String id, Direction dir) { return table.get(id)[faceIndex(dir)]; }
             public ExtendedVoxelMesher.ModelFace[] model(String id) { return models.get(id); }

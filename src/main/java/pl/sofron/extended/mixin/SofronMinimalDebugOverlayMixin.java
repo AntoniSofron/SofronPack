@@ -34,6 +34,11 @@ import pl.sofron.extended.SofronDebugHudSelection;
  */
 @Mixin(DebugScreenOverlay.class)
 public abstract class SofronMinimalDebugOverlayMixin {
+    @Unique private List<String> sofron$system;
+    @Unique private long sofron$systemTime;
+    @Unique private List<String> sofron$fps;
+    @Unique private long sofron$fpsTime;
+
     @Unique
     private static void extractLines(GuiGraphicsExtractor graphics, List<String> lines,
                               boolean alignLeft, int scaledScreenWidth) {
@@ -60,7 +65,12 @@ public abstract class SofronMinimalDebugOverlayMixin {
             return;
         }
 
-        List<String> left = List.of(sofron$fpsLine(mc));
+        long now = System.nanoTime();
+        if (sofron$fps == null || now - sofron$fpsTime >= 100_000_000L) {
+            sofron$fps = List.of(sofron$fpsLine(mc));
+            sofron$fpsTime = now;
+        }
+        List<String> left = sofron$fps;
         List<String> right = new ArrayList<>();
         if (mc.player != null && SofronDebugHudSelection.showDetails(
                 mc.player.isSpectator(), mc.player.isCreative())) {
@@ -69,7 +79,11 @@ public abstract class SofronMinimalDebugOverlayMixin {
             right.addAll(SofronDebugHudSelection.positionOnly(
                     sofron$readEntry(mc, DebugScreenEntries.PLAYER_POSITION)));
             right.add("");
-            right.addAll(sofron$readEntry(mc, DebugScreenEntries.SYSTEM_SPECS));
+            if (sofron$system == null || now - sofron$systemTime >= 1_000_000_000L) {
+                sofron$system = sofron$readEntry(mc, DebugScreenEntries.SYSTEM_SPECS);
+                sofron$systemTime = now;
+            }
+            right.addAll(sofron$system);
         }
 
         graphics.nextStratum();
@@ -98,10 +112,8 @@ public abstract class SofronMinimalDebugOverlayMixin {
             for (String line:right) rightWidth=Math.max(rightWidth,mc.font.width(line)+6);
             float rightScale=rightWidth==0 ? 1f : Math.min(1f,width*.5f/rightWidth);
             pl.sofron.cycles.CycleHud.draw(graphics,mc,width-(int)Math.ceil(rightScale*rightWidth),height);
-            if (!right.isEmpty()) {
-                graphics.pose().scale(rightScale,rightScale);
-                extractLines(graphics,right,false,(int)(width/rightScale));
-            }
+            if (rightScale != 1f) graphics.pose().scale(rightScale,rightScale);
+            if (!right.isEmpty()) extractLines(graphics,right,false,(int)(width/rightScale));
         } finally {
             graphics.pose().popMatrix();
         }

@@ -28,11 +28,16 @@ public final class StationaryOcclusion implements LightOcclusion {
         }
         boolean same(Column other){return other!=null&&minSection==other.minSection&&Arrays.deepEquals(sections,other.sections);}
     }
-    private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<Column> columns;
+    public StationaryOcclusion() { columns = new Long2ObjectOpenHashMap<>(); }
+    private StationaryOcclusion(StationaryOcclusion source) {
+        // Clone the primitive arrays without rehashing every visible chunk.
+        columns = source.columns.clone();
+        known = source.known;
+    }
     private boolean known;
     public StationaryOcclusion snapshot(){
-        var copy=new StationaryOcclusion();
-        copy.columns.putAll(columns);copy.known=known;return copy;
+        return new StationaryOcclusion(this);
     }
     private static long key(int x,int z){return ((long)x<<32)|(z&0xffffffffL);}
     public boolean replace(int x,int z,Column column){

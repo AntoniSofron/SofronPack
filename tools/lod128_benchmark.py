@@ -113,9 +113,10 @@ def benchmark(ref, backend, logs, number, require_overview):
                 renderer = java / "extended/client/ExtendedWorldLodRenderer.java"
                 has_overview = "overviewBuffer" in renderer.read_text(encoding="utf-8")
                 if has_overview:
-                    inject_once(renderer, "pass.drawIndexed(6, tile.quads, 0, 0, 0);",
-                                "pass.drawIndexed(6, tile.quads, 0, 0, 0);"
-                                " if (tile.region == null) pl.sofron.smoke.FrameProbe.draw();")
+                    draw = ("pass.drawIndexed(6, tile.quads, 0, node.vertexOffset, 0);"
+                            if "node.vertexOffset" in renderer.read_text(encoding="utf-8")
+                            else "pass.drawIndexed(6, tile.quads, 0, 0, 0);")
+                    inject_once(renderer, draw, draw + " if (tile.region == null) pl.sofron.smoke.FrameProbe.draw();")
                 elif require_overview:
                     raise RuntimeError("Ref has no opening overview renderer")
                 env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1",

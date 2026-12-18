@@ -218,14 +218,15 @@ with zipfile.ZipFile(jar) as z:
     assert "Files.walk(index.root, 2)" in lod_cache
     assert "pl/sofron/extended/ExtendedLodMeshCache.class" in files
     assert "pl/sofron/extended/ExtendedLodMeshFingerprint.class" in files
-    assert "pass.drawIndexed(6, tile.quads, 0, 0, 0)" in renderer
+    assert "pass.drawIndexed(6, tile.quads, 0, node.vertexOffset, 0)" in renderer
     assert "new ExtendedGpuGeometryArena(device)" in renderer
     assert "trimGpuCache(" not in renderer
     assert "MAX_GPU_TILES" not in renderer
     assert "pl/sofron/extended/client/ExtendedArenaRanges.class" in files
     vertex_shader = z.read("assets/minecraft/shaders/core/sofronpack/extended_voxel.vsh")
     assert b"in uvec4 PackedA" in vertex_shader
-    assert b"gl_VertexIndex" in vertex_shader
+    assert b"ivec2(gl_VertexIndex) >> ivec2(2, 10)" in vertex_shader
+    assert b"vec2(tile - ivec2(128)) * 64.0" in vertex_shader
     assert b"quadPosition(corner)" in vertex_shader
     for mapping in (b"PackedA.xxy", b"PackedA.yzz", b"PackedA.ww, PackedB.x", b"PackedB.xyy"):
         assert mapping in vertex_shader

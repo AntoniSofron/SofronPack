@@ -29,6 +29,11 @@ public final class OreFades {
     private float nextExpiry = Float.POSITIVE_INFINITY;
     private float animationEnd;
     public float shaderTime() { return Math.min(seconds(), animationEnd); }
+    // Only the 9x9x9 section window can influence ore glow. Keep old active
+    // sections for exit transitions and prune distant entries incrementally.
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet activeKeys =
+            new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+    private Iterator<Map.Entry<Long,Section>> pruning;
     private int age;
     private int lastDarken = -1;
     private ByteBuffer staging;
@@ -102,16 +107,36 @@ public final class OreFades {
         int darken = level.getSkyDarken();
         boolean changed = false;
         boolean prune = ++age % 40 == 0;
+        if (prune && pruning == null) pruning = sections.entrySet().iterator();
+        if (pruning != null) {
+            for (int i=0; i<128 && pruning.hasNext(); i++) {
+                var item = pruning.next();
+                long key = item.getKey();
+                if (!item.getValue().active && !level.hasChunk(SectionPos.x(key),SectionPos.z(key)))
+                    sections.remove(key,item.getValue());
+            }
+            if (!pruning.hasNext()) pruning = null;
+        }
         boolean pending = needsUpdate.getAndSet(false);
-        if (!pending && !prune && darken == lastDarken && px == lastX && py == lastY &&
-                pz == lastZ && now < nextExpiry) return;
+        boolean moved = px != lastX || py != lastY || pz != lastZ;
+        if (!pending && !prune && darken == lastDarken && !moved && now < nextExpiry) return;
         lastX = px; lastY = py; lastZ = pz;
-        for (var item : sections.entrySet()) {
-            long key = item.getKey();
-            var section = item.getValue();
+        if ((pending || moved || prune) && !sections.isEmpty()) {
+            for (int x=px-4; x<=px+4; x++) for (int z=pz-4; z<=pz+4; z++)
+                for (int y=py-4; y<=py+4; y++) {
+                    long key = SectionPos.asLong(x,y,z);
+                    if (sections.containsKey(key)) activeKeys.add(key);
+                }
+        }
+        var keys = activeKeys.iterator();
+        while (keys.hasNext()) {
+            long key = keys.nextLong();
+            var section = sections.get(key);
+            if (section == null) { keys.remove(); continue; }
             int x = SectionPos.x(key), y = SectionPos.y(key), z = SectionPos.z(key);
             boolean unloaded = prune && !level.hasChunk(x,z);
             boolean active = !unloaded && Math.abs(x-px)<=4 && Math.abs(y-py)<=4 && Math.abs(z-pz)<=4;
+            if (!active) keys.remove();
             boolean refresh = active && (section.dirty.getAndSet(false) || !section.active || darken != lastDarken);
             if (refresh || (!active && section.active)) {
                 var block = new BlockPos.MutableBlockPos();

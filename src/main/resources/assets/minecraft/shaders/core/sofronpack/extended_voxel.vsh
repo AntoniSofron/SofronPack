@@ -55,11 +55,16 @@ void main() {
             float((rgba >> 16u) & 255u),
             float((rgba >> 24u) & 255u)) * (1.0 / 255.0);
 
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    // Base vertex carries the camera-relative tile. Position stays local
+    // for repeating UVs, even at the world border.
+    ivec2 tile = (ivec2(gl_VertexIndex) >> ivec2(2, 10)) & ivec2(255);
+    vec2 shift = vec2(tile - ivec2(128)) * 64.0;
+    vec3 relative = Position + (ModelOffset + vec3(shift.x, 0.0, shift.y));
+    gl_Position = ProjMat * (ModelViewMat * vec4(relative, 1.0));
     lodFade = ColorModulator.xy;
     tileUv = vec4(0.0);
     int emission = 0;
-    int material = int(round(Color.a * 255.0));
+    int material = int(rgba >> 24u);
 
     if ((PackedC.w & 1u) != 0u) {
         // Repeating scan-merged faces: original 30-bit atlas endpoints,
@@ -97,9 +102,7 @@ void main() {
     }
     vertexColor=vec4(lit,1.0);
 
-    // ModelOffset is the exact camera-relative origin of this LOD tile.
     // Fog calculations retain the original 16/32/64/128-chunk bands.
-    vec3 relative = Position + ModelOffset;
     fogRelative = relative;
     sphericalBlocks = length(relative);
     cylindricalBlocks = max(length(relative.xz), abs(relative.y));

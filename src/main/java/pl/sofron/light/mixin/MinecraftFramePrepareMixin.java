@@ -22,7 +22,10 @@ public abstract class MinecraftFramePrepareMixin {
         if (mc.level == null || mc.player == null) return;
         var camera = mc.gameRenderer.mainCamera();
         var pos = camera.position();
+        long started = System.nanoTime();
         SodiumRenderPassCoordinator.prepareFrame(pos.x, pos.y, pos.z);
+        long lightsDone = System.nanoTime();
         pl.sofron.extended.client.ExtendedWorldLodRenderer.prepareFrame(pos.x, pos.z);
+        pl.sofron.light.runtime.LightDiagnostics.frame(started, lightsDone, System.nanoTime());
     }
 }

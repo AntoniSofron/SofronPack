@@ -10,10 +10,10 @@ import java.util.TreeMap;
 import pl.sofron.light.engine.LightSource;
 
 public final class ChunkLightBuckets {
-    private StationaryOcclusion geometry = new StationaryOcclusion();
+    private final StationaryOcclusion geometry;
     public StationaryOcclusion geometry(){return geometry;}
     public int geometryReach(){return (int)Math.ceil(maxRadius/16.0)+1;}
-    private final Long2ObjectOpenHashMap<List<LightSource>> buckets = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectOpenHashMap<List<LightSource>> buckets;
     // Store the result for each queried target column, not just its emitters.
     // When a source changes, only its nearby columns need rebuilding.
     // Upper bound covers the largest supported 129x129 atlas. Without an LRU
@@ -29,14 +29,22 @@ public final class ChunkLightBuckets {
     private int sourceCount;
     private float maxRadius;
 
-    /** Copy only immutable source-list references. Worker owns its lookup cache. */
+    public ChunkLightBuckets() {
+        buckets = new Long2ObjectOpenHashMap<>();
+        geometry = new StationaryOcclusion();
+    }
+
+    private ChunkLightBuckets(ChunkLightBuckets source) {
+        buckets = source.buckets.clone();
+        geometry = source.geometry.snapshot();
+        maxRadius = source.maxRadius;
+        sourceCount = source.sourceCount;
+        radii.putAll(source.radii);
+    }
+
+    /** Immutable lists and columns are shared. The maps and query cache are private. */
     public ChunkLightBuckets snapshot() {
-        var copy = new ChunkLightBuckets();
-        copy.buckets.putAll(buckets);
-        copy.geometry=geometry.snapshot();
-        copy.maxRadius = maxRadius;
-        copy.sourceCount = sourceCount;
-        return copy;
+        return new ChunkLightBuckets(this);
     }
 
     public void clear() {
