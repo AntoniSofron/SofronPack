@@ -74,8 +74,22 @@ public final class Cycles {
         long ticks = s.overworld().getOverworldClockTime(), day = Math.floorDiv(ticks,24000);
         int hour = CalendarRules.hour(ticks);
         if (server!=OFF && server.day()==day && server.hour()==hour) return;
+        double oldEnchantRate=bonus(Animal.MONKEY);
         server = rules.calculate(day,hour);
-        for (var player : s.getPlayerList().getPlayers()) send(player);
+        for (var player : s.getPlayerList().getPlayers()) {
+            send(player);
+            if (oldEnchantRate!=bonus(Animal.MONKEY) &&
+                    player.containerMenu instanceof net.minecraft.world.inventory.EnchantmentMenu menu)
+                menu.slotsChanged(menu.getSlot(0).container);
+        }
+    }
+    public static double bonus(Animal sign) { return server.animal(sign); }
+    public static double bonus(Level level, Animal sign) {
+        return (level.isClientSide() ? client : server).animal(sign);
+    }
+    public static boolean chance(RandomSource rng, Animal sign) {
+        double rate=bonus(sign);
+        return rate>0 && rng.nextDouble()<rate;
     }
     public static double value(Effect effect) { return server.get(effect); }
     public static double motion(Level level, Effect effect) {

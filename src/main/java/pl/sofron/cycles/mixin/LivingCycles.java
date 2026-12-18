@@ -17,6 +17,9 @@ import pl.sofron.cycles.Cycles;
 import static pl.sofron.cycles.CalendarRules.Effect.*;
 import static pl.sofron.cycles.Cycles.value;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
+import static pl.sofron.cycles.CalendarRules.Animal.*;
+import static pl.sofron.cycles.Cycles.bonus;
 import net.minecraft.world.damagesource.DamageSource;
 
 @Mixin(LivingEntity.class)
@@ -27,11 +30,15 @@ abstract class LivingCycles {
         double delta=0;
         if (target instanceof Player) {
             delta=value(INCOMING);
-            if (source.is(DamageTypeTags.IS_FIRE)) delta-=value(FIRE_DAMAGE);
-            if (source.is(DamageTypeTags.IS_FALL)) delta-=value(FALL);
+            if (source.is(DamageTypeTags.IS_FIRE)) delta-=value(FIRE_DAMAGE)+bonus(OX);
+            if (source.is(DamageTypeTags.IS_FALL)) delta-=value(FALL)+bonus(OX);
             if (source.is(DamageTypeTags.IS_FREEZING)) delta-=value(FREEZING);
             if (source.is(DamageTypeTags.IS_DROWNING)) delta-=value(DROWNING);
-        } else if (target instanceof Mob && source.getEntity() instanceof Player) delta=value(OUTGOING);
+            if (source.getEntity() instanceof Mob) delta-=bonus(DRAGON);
+        } else if (target instanceof Mob mob && source.getEntity() instanceof Player) {
+            delta=value(OUTGOING)+bonus(TIGER);
+            if (mob.is(EntityTypeTags.ARTHROPOD)) delta+=bonus(DRAGON);
+        }
         return (float)(amount*Math.max(0,1+delta));
     }
 
@@ -63,7 +70,7 @@ abstract class LivingCycles {
     @ModifyReturnValue(method="getJumpPower()F",at=@At("RETURN"))
     private float cycleJump(float power) {
         if (!((Object)this instanceof Player p) || power<=0) return power;
-        double bonus=Cycles.motion(p.level(),JUMP);
+        double bonus=Cycles.motion(p.level(),JUMP)+Cycles.bonus(p.level(),RABBIT);
         if (bonus==0) return power;
         // Solve for takeoff speed using the same gravity and drag as a normal jump.
         double gravity=p.getGravity();

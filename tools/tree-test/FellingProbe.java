@@ -71,7 +71,7 @@ public final class FellingProbe {
             server.clockManager().setTotalTicks(clock,50L*24000+18000);
             int[] step={0};
             ServerTickEvents.END_SERVER_TICK.register(current -> {
-                if (step[0]>=3) return;
+                if (step[0]>=5) return;
                 switch (step[0]++) {
                     case 0 -> {
                         if (Math.abs(value(PLANTS)-.44)>1e-8 || Math.abs(value(WOOD_SPAWN)+value(YANG_SPAWN)-.88)>1e-8)
@@ -114,9 +114,59 @@ public final class FellingProbe {
                             if (!drop.is(Items.DIAMOND_ORE) || drop.getCount()!=1) throw new AssertionError("Silk Touch");
                         }
                         player.setItemInHand(InteractionHand.MAIN_HAND,axe);
-                        current.clockManager().setTotalTicks(clock,start);
+                        current.clockManager().setTotalTicks(clock,4000); // Rat day, Snake hour
+
                     }
                     case 2 -> {
+                        var pick=new ItemStack(Items.DIAMOND_PICKAXE);
+                        var silk=pick.copy();
+                        silk.enchant(w.registryAccess().getOrThrow(Enchantments.SILK_TOUCH),1);
+                        var wheat=((net.minecraft.world.level.block.CropBlock)Blocks.WHEAT).getStateForAge(7);
+                        int ores=0, crops=0;
+                        for (int i=0;i<256;i++) {
+                            var ore=Blocks.DIAMOND_ORE.defaultBlockState();
+                            ores+=Block.getDrops(ore,w,p,null,player,pick).stream().mapToInt(ItemStack::getCount).sum();
+                            var intact=Block.getDrops(ore,w,p,null,player,silk);
+                            if (intact.size()!=1 || !intact.getFirst().is(Items.DIAMOND_ORE) || intact.getFirst().getCount()!=1)
+                                throw new AssertionError("Snake duplicated Silk Touch");
+                            crops+=Block.getDrops(wheat,w,p,null,player,ItemStack.EMPTY).stream()
+                                    .filter(stack->stack.is(Items.WHEAT)).mapToInt(ItemStack::getCount).sum();
+                            for (Block block:new Block[]{Blocks.DIRT,Blocks.SAND,Blocks.OAK_LOG}) {
+                                var d=Block.getDrops(block.defaultBlockState(),w,p,null,player,ItemStack.EMPTY);
+                                if (d.size()!=1 || d.getFirst().getCount()!=1) throw new AssertionError("Snake/Rat "+block);
+                            }
+                        }
+                        if (ores<=256 || crops<=256 || ores>=512 || crops>=512) throw new AssertionError(ores+"/"+crops);
+                        System.out.println("PASS: Rat wheat "+crops+", Snake diamonds "+ores+", ordinary blocks and Silk Touch");
+                        current.clockManager().setTotalTicks(clock,11L*24000+10000);
+                    }
+                    case 3 -> {
+                        int wins=0;
+                        var mending=w.registryAccess().getOrThrow(Enchantments.MENDING);
+                        for (int i=0;i<128;i++) {
+                            var chest=new net.minecraft.world.level.block.entity.ChestBlockEntity(p,Blocks.CHEST.defaultBlockState());
+                            chest.setLevel(w);
+                            chest.setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.VILLAGE_SHEPHERD);
+                            chest.unpackLootTable(player);
+                            if (chest.countItem(Items.DIAMOND)>0) {
+                                wins++;
+                                boolean book=false;
+                                for (int j=0;j<chest.getContainerSize();j++) {
+                                    var item=chest.getItem(j);
+                                    if (item.is(Items.ENCHANTED_BOOK) && net.minecraft.world.item.enchantment.EnchantmentHelper
+                                            .getEnchantmentsForCrafting(item).getLevel(mending)==1) book=true;
+                                }
+                                if (!book || chest.countItem(Items.EMERALD)<1) throw new AssertionError("Pig incomplete");
+                            }
+                            chest.clearContent();
+                            chest.unpackLootTable(player);
+                            if (!chest.isEmpty()) throw new AssertionError("Pig repeated");
+                        }
+                        if (wins==0 || wins==128) throw new AssertionError("Pig "+wins);
+                        System.out.println("PASS: Pig sets "+wins+" and no repeat");
+                        current.clockManager().setTotalTicks(clock,start);
+                    }
+                    case 4 -> {
                         if (value(MENDING)!=0 || value(FORTUNE)!=0) throw new AssertionError("Metal persisted");
                         System.out.println("PASS: celestial clock, XP repair, Fortune, Silk Touch and reset");
                     }

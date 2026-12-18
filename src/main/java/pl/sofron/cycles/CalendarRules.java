@@ -9,6 +9,8 @@ public final class CalendarRules {
             dayControlsAnimalMultiplier = .5, hourSupportMultiplier = 1.1, hourConflictMultiplier = .9,
             animalResonanceMultiplier = 1.25, moonInfluence = .15, baseFortuneLevel = 2, baseMendingEfficiency = 2;
 
+    public enum Animal { RAT, OX, TIGER, RABBIT, DRAGON, SNAKE, HORSE, GOAT, MONKEY, ROOSTER, DOG, PIG }
+
     public enum Effect {
         PLANTS, TREES, GRASS, MYCELIUM, WOOD_SPAWN, HEAL, HUNGER,
         FURNACE, CAMPFIRE, FIRE_DAMAGE, LAVA, SPREAD,
@@ -30,6 +32,10 @@ public final class CalendarRules {
         public int index() { return Math.floorMod(day,60); }
         public String name() { return "" + STEMS.charAt(index()%10) + BRANCHES.charAt(index()%12) + "日"; }
         public boolean yang() { return (day & 1) == 0; }
+        public double animal(Animal sign) {
+            // Resonance for matching signs is already included in power.
+            return sign.ordinal()==hour || sign.ordinal()==index()%12 ? effect : 0;
+        }
         public double get(Effect e) { return values[e.ordinal()]; }
     }
     public static int hour(long ticks) { return (Math.floorMod(ticks,24000)+7000)%24000/2000; }

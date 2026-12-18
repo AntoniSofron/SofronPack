@@ -5,7 +5,10 @@
   "mixins": [
     "LivingCycles", "GrowthCycles", "SpawnLimits", "SpawnCycles", "LavaCycles", "FireCycles",
     "FoodCycles", "FurnaceCycles", "CampfireCycles", "FishingCycles",
-    "DropCycles", "FortuneCycles", "WearCycles", "RepairCycles"
+    "DropCycles", "FortuneCycles", "WearCycles", "RepairCycles",
+    "HorseMovement", "RatApples", "RatBerries", "RoosterLoot", "PigChest",
+    "AnimalSpawns", "TigerCats", "RoosterEggs", "DogTaming", "DogHorseTaming", "MonkeyEnchanting"
   ],
+  "client": ["SnakeFog"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -56,4 +56,16 @@ class CalendarRulesTest {
         rules.enabled=false;
         for (double v:rules.calculate(2,1).values()) assertEquals(0,v);
     }
+
+    @Test void animalBonusesFollowDayAndHourOnce() {
+        for (int d=0;d<120;d++) for (int h=0;h<12;h++) {
+            var s=rules.calculate(d,h);
+            for (var a:CalendarRules.Animal.values()) {
+                double expected=a.ordinal()==d%12 || a.ordinal()==h ? .2*s.power() : 0;
+                assertEquals(expected,s.animal(a),1e-12);
+            }
+        }
+        rules.enabled=false;
+        for (var a:CalendarRules.Animal.values()) assertEquals(0,rules.calculate(0,5).animal(a));
+    }
 }

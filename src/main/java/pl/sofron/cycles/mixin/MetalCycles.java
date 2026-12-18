@@ -29,9 +29,11 @@ abstract class DropCycles {
     @WrapMethod(method="getDrops")
     private static List<ItemStack> cycleDrops(BlockState state,ServerLevel world,BlockPos pos,BlockEntity blockEntity,
             Entity breaker,ItemInstance tool,Operation<List<ItemStack>> call) {
-        if (value(FORTUNE)==0 || !(breaker instanceof ServerPlayer) || blockEntity!=null || state.hasBlockEntity())
+        if (!(breaker instanceof ServerPlayer) || blockEntity!=null || state.hasBlockEntity())
             return call.call(state,world,pos,blockEntity,breaker,tool);
-        return MetalLoot.drops(world,tool,() -> call.call(state,world,pos,blockEntity,breaker,tool));
+        List<ItemStack> drops=value(FORTUNE)==0 ? call.call(state,world,pos,blockEntity,breaker,tool)
+                : MetalLoot.drops(world,tool,() -> call.call(state,world,pos,blockEntity,breaker,tool));
+        return pl.sofron.cycles.AnimalLoot.harvest(world,state,drops);
     }
 }
 

@@ -24,7 +24,10 @@ import net.minecraft.world.level.block.entity.*;
 abstract class FoodCycles {
     @ModifyVariable(method="addExhaustion",at=@At("HEAD"),argsOnly=true)
     private float cycleHunger(float amount) {
-        return amount>0 ? amount*(float)Math.max(0,1-value(HUNGER)) : amount;
+        if (amount<=0) return amount;
+        double goat=((FoodData)(Object)this).getSaturationLevel()>0
+                ? Cycles.bonus(pl.sofron.cycles.CalendarRules.Animal.GOAT) : 0;
+        return (float)(amount*Math.max(0,1-value(HUNGER))/(1+goat));
     }
     // The third increment controls starvation and must keep its original rate.
     @ModifyExpressionValue(method="tick",at={
