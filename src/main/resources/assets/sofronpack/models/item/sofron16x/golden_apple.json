@@ -1,0 +1,6 @@
+{
+  "parent": "sofronpack:item/sofron16x/highlight",
+  "textures": {
+    "mask": "minecraft:item/golden_apple_e"
+  }
+}

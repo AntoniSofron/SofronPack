@@ -265,7 +265,11 @@ void main() {
     splOreOpacity = 0.0;
     splMaskUV = vec2(0.0);
 #ifndef OIT_ALPHA_ONLY
-    if (spl_OreLight == 1) {
+    // Bit 5 also carries Y parity for ores and Z parity for leaf details.
+    if ((_material_params & 168u) == 32u) {
+        splOreOpacity = 1.0;
+        mapOreMask();
+    } else if (spl_OreLight == 1) {
         vec3 parity = vec3((uvec3(_material_params) >> uvec3(4u,5u,6u)) & uvec3(1u));
         ivec3 local = ivec3(floor((_vert_position - parity + 0.5) * 0.5) * 2.0 + parity);
         ivec3 block = ivec3(round(translation + splCameraFractionAndDarken.xyz)) + local;

@@ -1,8 +1,9 @@
 {
   "parent": "sofronpack:block/soil/outer_bottom_recessed",
   "textures": {
-    "top": "minecraft:block/farmland_moist",
-    "bottom": "minecraft:block/dirt",
-    "side": "minecraft:block/dirt"
+    "top": "sofronpack:block/farmland_top_wet",
+    "bottom": "sofronpack:block/farmland_bottom_wet",
+    "side": "sofronpack:block/farmland_side_wet",
+    "particle": "sofronpack:block/farmland_top_wet"
   }
 }

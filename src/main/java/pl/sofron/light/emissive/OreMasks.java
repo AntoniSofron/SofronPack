@@ -4,6 +4,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.Collections;
 import java.util.WeakHashMap;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -11,8 +13,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
-public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Map<TextureAtlasSprite, LeafSide> leafDetails, ByteBuffer rectangles) {
-    private static volatile OreMasks current = new OreMasks(Map.of(), Map.of(), allocate(16));
+public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Set<TextureAtlasSprite> selfLit, Map<TextureAtlasSprite, LeafSide> leafDetails, ByteBuffer rectangles) {
+    private static volatile OreMasks current = new OreMasks(Map.of(), Set.of(), Map.of(), allocate(16));
     public static OreMasks current() { return current; }
 
     public enum LeafSide { TOP, BOTTOM }
@@ -37,6 +39,7 @@ public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Map<Te
 
     public static void rebuild(SpriteLoader.Preparations atlas) {
         Map<TextureAtlasSprite, TextureAtlasSprite> pairs = new HashMap<>();
+        Set<TextureAtlasSprite> selfLit = new HashSet<>();
         Map<TextureAtlasSprite, LeafSide> leaves = new HashMap<>();
         atlas.regions().forEach((id, mask) -> {
             String path = id.getPath();
@@ -50,13 +53,17 @@ public record OreMasks(Map<TextureAtlasSprite, TextureAtlasSprite> pairs, Map<Te
                 baseId = Identifier.tryBuild(parts[0], parts[1]);
                 if (baseId == null) return;
             } else {
-                if (!path.endsWith("_ore_e")) return;
+                if (!path.startsWith("block/") || !path.endsWith("_e")) return;
                 baseId = id.withPath(path.substring(0, path.length() - 2));
             }
             var base = atlas.regions().get(baseId);
-            if (base != null) pairs.put(base, mask);
+            if (base != null) {
+                pairs.put(base, mask);
+                // Only ores use position-dependent fading. Alias masks are ores too.
+                if (path.startsWith("block/") && !path.endsWith("_ore_e")) selfLit.add(base);
+            }
         });
-        current = new OreMasks(Map.copyOf(pairs), Map.copyOf(leaves), tileIndex(atlas, pairs));
+        current = new OreMasks(Map.copyOf(pairs), Set.copyOf(selfLit), Map.copyOf(leaves), tileIndex(atlas, pairs));
         // Source-pack details and bundled near-only leaf textures use the
         // same sprite identification. The original cube remains rendered.
         System.out.println("[SofronPack] Near-leaf top/bottom sprites: " + leaves.size());

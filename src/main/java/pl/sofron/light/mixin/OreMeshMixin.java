@@ -137,6 +137,8 @@ abstract class OreMeshMixin extends AbstractBlockRenderContext {
         if (!atlas.pairs().containsKey(base)) {
             return base.transparency().hasTranslucent() ? bits : bits | 0x10;
         }
+        // With the ore and leaf flags clear, bit 5 selects an always-on mask.
+        if (atlas.selfLit().contains(base)) return bits | 0x20;
         if (sofron$lastOre != pos.asLong()) {
             var level = ((LevelSliceAccessor)(Object)slice).sofron$level();
             pl.sofron.light.emissive.OreFades.observe(level.getLightEngine(),pos);

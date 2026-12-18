@@ -24,6 +24,10 @@ tasks.withType(JavaCompile).configureEach {
 }
 tasks.named('test') { useJUnitPlatform() }
 processResources {
+    // Expand directly into the Fabric mod resources. No runtime ZIP reader or pack toggle.
+    from(zipTree(file("src/main/sofron16x/assets.zip"))) {
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+    }
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand version: project.version }
 }

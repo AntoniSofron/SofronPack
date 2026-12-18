@@ -18,6 +18,41 @@ jar = jars[0]
 assert jar.name == expected_name, jar.name
 with zipfile.ZipFile(jar) as z:
     files = set(z.namelist())
+    assert len(files) == len(z.namelist()), "Duplicate JAR paths"
+    with zipfile.ZipFile("src/main/sofron16x/assets.zip") as pack:
+        for path in pack.namelist():
+            assert z.read(path) == pack.read(path), path
+            if path.endswith((".json", ".mcmeta")):
+                json.loads(z.read(path))
+    for item in ("gold_ingot","iron_ingot","copper_ingot","diamond","lapis_lazuli","golden_apple"):
+        layers=json.loads(z.read(f"assets/minecraft/items/{item}.json"))["model"]["models"]
+        assert layers[0]["model"]=="minecraft:item/"+item
+        assert layers[1]["model"]=="sofronpack:item/sofron16x/"+item
+        overlay=json.loads(z.read(f"assets/sofronpack/models/item/sofron16x/{item}.json"))
+        assert overlay["textures"]["mask"]==f"minecraft:item/{item}_e"
+        assert f"assets/minecraft/textures/item/{item}_e.png" in files
+    assert b"1.18" in z.read("assets/minecraft/shaders/core/sky.fsh")
+    assert "assets/minecraft/shaders/include/general.glsl" not in files
+    assert "assets/minecraft/shaders/core/clouds.vsh" not in files
+    assert "assets/minecraft/shaders/core/clouds.fsh" not in files
+    for path in files:
+        if path.startswith("assets/sofronpack/models/block/farmland_") and path.endswith(".json"):
+            model = json.loads(z.read(path))
+            for part in ("top", "bottom", "side"):
+                tex = model["textures"][part]
+                assert tex.startswith("sofronpack:block/farmland_"), path
+                assert "assets/sofronpack/textures/" + tex.split(":")[1] + ".png" in files
+    for plant, count in {"cornflower":2,"dandelion":3,"fern":6,"golden_dandelion":3,
+                         "orange_tulip":4,"pink_tulip":4,"poppy":3,"red_tulip":4,
+                         "short_grass":11,"white_tulip":4}.items():
+        variants=json.loads(z.read(f"assets/minecraft/blockstates/{plant}.json"))["variants"][""]
+        assert len(variants)==count
+        for i, variant in enumerate(variants):
+            name=f"block/sofron16x/{plant}_{i}"
+            assert variant["model"]=="sofronpack:"+name
+            model=json.loads(z.read(f"assets/sofronpack/models/{name}.json"))
+            assert model["textures"]["cross"]=="sofronpack:"+name
+            assert z.read(f"assets/sofronpack/textures/{name}.png")==z.read(f"assets/minecraft/optifine/ctm/{plant}/{i}.png")
     mod = json.loads(z.read("fabric.mod.json"))
     assert mod["id"] == "sofronpack" and mod["name"] == "SofronPack"
     assert mod["version"] == version
@@ -432,7 +467,7 @@ with zipfile.ZipFile(jar) as z:
             assert png[12:16] == b"IHDR"
             assert (int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")) == (32, 32)
             assert png[24:26] == bytes((8, 6))
-            assert f"assets/minecraft/textures/block/{foliage_type}_leaves.png" not in files
+        assert f"assets/minecraft/textures/block/{foliage_type}_leaves.png" in files
         name = f"{foliage_type}_leaves"
         namespace = "sofronpack" if "poplar" in foliage_type else "minecraft"
         model = json.loads(z.read(f"assets/{namespace}/models/block/{name}.json"))
