@@ -86,15 +86,22 @@ public abstract class SofronMinimalDebugOverlayMixin {
 
         graphics.pose().pushMatrix();
         try {
-            int width = graphics.guiWidth();
+            int width = graphics.guiWidth(), height = graphics.guiHeight();
             if (debugScale > 0 && debugScale < ordinaryScale) {
                 graphics.pose().scale((float) debugScale / ordinaryScale,
                         (float) debugScale / ordinaryScale);
                 width = window.getWidth() / debugScale;
+                height = window.getHeight() / debugScale;
             }
             extractLines(graphics, left, true, width);
-            pl.sofron.cycles.CycleHud.draw(graphics, mc);
-            if (!right.isEmpty()) extractLines(graphics, right, false, width);
+            int rightWidth=0;
+            for (String line:right) rightWidth=Math.max(rightWidth,mc.font.width(line)+6);
+            float rightScale=rightWidth==0 ? 1f : Math.min(1f,width*.5f/rightWidth);
+            pl.sofron.cycles.CycleHud.draw(graphics,mc,width-(int)Math.ceil(rightScale*rightWidth),height);
+            if (!right.isEmpty()) {
+                graphics.pose().scale(rightScale,rightScale);
+                extractLines(graphics,right,false,(int)(width/rightScale));
+            }
         } finally {
             graphics.pose().popMatrix();
         }
