@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.block.RenderShape;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.io.*;
@@ -393,9 +393,11 @@ public final class ExtendedVoxelStore {
             net.minecraft.world.level.Level level, ChunkAccess chunk) {
         int chunkX = chunk.getPos().x(), chunkZ = chunk.getPos().z(), minY = level.getMinY();
         var live = chunk.getSections();
-        var sections = new LevelChunkSection[live.length];
+        // Tints are sampled once below. Avoid copying biome storage per section.
+        @SuppressWarnings("unchecked")
+        var sections = (PalettedContainer<BlockState>[]) new PalettedContainer<?>[live.length];
         for (int i = 0; i < live.length; i++)
-            if (!live[i].hasOnlyAir()) sections[i] = live[i].copy();
+            if (!live[i].hasOnlyAir()) sections[i] = live[i].getStates().copy();
         int x = chunkX * 16 + 8, z = chunkZ * 16 + 8;
         int y = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, 8, 8);
         var holder = chunk.getBiome(x, y, z);
@@ -411,10 +413,20 @@ public final class ExtendedVoxelStore {
     private static final ThreadLocal<IdentityHashMap<BlockState,String>> STATE_IDS=
             ThreadLocal.withInitial(IdentityHashMap::new);
 
+    // Arrays never escape the synchronous codec. Every section overwrites
+    // all 4096 cells, including all-air and invisible uniform sections.
+    private static final ThreadLocal<short[]> RAW = new ThreadLocal<>();
+    static short[] scratchCells(int count) {
+        if (count > 256 * 1024) return new short[count];
+        short[] cells = RAW.get();
+        if (cells == null || cells.length != count) RAW.set(cells = new short[count]);
+        return cells;
+    }
+
     private static VoxelChunk encodeSections(int chunkX, int chunkZ, int minimum,
-            int grass, int foliage, int water, LevelChunkSection[] sections) {
+            int grass, int foliage, int water, PalettedContainer<BlockState>[] sections) {
         int count = sections.length * 16;
-        short[] cells = new short[GRID * GRID * count];
+        short[] cells = scratchCells(GRID * GRID * count);
         IdentityHashMap<BlockState, Short> mapping = new IdentityHashMap<>();
         List<String> palette = new ArrayList<>();
         palette.add("minecraft:air");
@@ -422,20 +434,21 @@ public final class ExtendedVoxelStore {
         for (var section : sections) {
             int sectionEnd = index + 16 * GRID * GRID;
             if (section == null) {
+                Arrays.fill(cells, index, sectionEnd, (short)0);
                 index = sectionEnd;
                 continue;
             }
-            BlockState first = section.getBlockState(0, 0, 0);
+            BlockState first = section.get(0, 0, 0);
             short material = materialIndex(first, mapping, palette);
             if (!section.maybeHas(state -> state != first)) {
-                if (material != 0) Arrays.fill(cells, index, sectionEnd, material);
+                Arrays.fill(cells, index, sectionEnd, material);
                 index = sectionEnd;
                 continue;
             }
             BlockState previous = first;
             for (int y = 0; y < 16; y++) for (int z = 0; z < GRID; z++) {
                 for (int x = 0; x < GRID; x++) {
-                    BlockState state = section.getBlockState(x, y, z);
+                    BlockState state = section.get(x, y, z);
                     if (state != previous) {
                         material = materialIndex(state, mapping, palette);
                         previous = state;

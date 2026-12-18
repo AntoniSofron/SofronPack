@@ -57,6 +57,7 @@ public final class ExtendedWorldPrefetch {
     private static long epoch;
     private static int ticks, cursor, nearbyCursor, stageIndex;
     private static int pending, nearbyPending;
+    private static final LodTravel travel = new LodTravel();
     private static int lastSweep,sweepX,sweepZ,sweepRadius;
     private static final int MAX_CAPTURES_PER_TICK = 2;
     private static final long CAPTURE_TICK_NS = 1_500_000L;
@@ -206,6 +207,7 @@ public final class ExtendedWorldPrefetch {
             finishUnloadEncoding();
             ExtendedVoxelStore.open(server.getWorldPath(LevelResource.ROOT), level.dimension().identifier().toString());
             lastLevel = level;
+            travel.reset();
             centerX = centerZ = scanAnchorX = scanAnchorZ = Integer.MIN_VALUE;
             cursor = nearbyCursor = stageIndex = 0;
             pending = nearbyPending = 0;
@@ -220,6 +222,7 @@ public final class ExtendedWorldPrefetch {
 
         captureTickStart = System.nanoTime();
         capturesThisTick = 0;
+        boolean flying = travel.moving(player.getX(), player.getZ(), captureTickStart);
         drainReadyCaptures(server);
         int cx = player.chunkPosition().x(), cz = player.chunkPosition().z();
         ExtendedTerrainPreview.move(level, cx, cz);
@@ -258,11 +261,16 @@ public final class ExtendedWorldPrefetch {
         // A healthy server tick does not imply a healthy render thread. Let
         // existing tickets drain before submitting more distant generation.
         boolean pressure = LodFramePacing.pressured(System.nanoTime());
-        if (pressure && (pending >= 3 || (ticks & 1) != 0)) return;
+        // Avoid competing with native world generation or an unload backlog.
+        int maxPending = pressure ? 3 : flying ? 6 : MAX_PENDING;
+        if (pending >= maxPending || (pressure && (ticks & 1) != 0)
+                || UNLOAD_TASKS.size() >= 8) return;
+        if (flying && (pressure || busyServer) && ticks % 4 != 0) return;
         int submitBudget = (busyServer || pressure) ? 1 : stageIndex == 0 ? 8 : stageIndex == 1 ? 6 : 4;
         if (!busyServer) {
             submitBudget = Math.min(submitBudget, captureCost.budget(8, 3_000_000L));
         }
+        if (flying) submitBudget = Math.min(2, submitBudget);
         // A warm stationary world used to rescan all 66,049 offsets every second.
         // Retry missing chunks periodically, immediately on movement or a wider view.
         int visible=VisibilityRange.preparationChunks();
@@ -280,7 +288,7 @@ public final class ExtendedWorldPrefetch {
         int ticketLevel = ChunkLevel.byStatus(ChunkStatus.FEATURES);
         // Include the scheduler anchor drift, then reject actual out-of-range requests.
         long deadline=System.nanoTime()+750_000L;
-        while (submitted < submitBudget && pending < (pressure ? 3 : MAX_PENDING) && inspected < 4096) {
+        while (submitted < submitBudget && pending < maxPending && inspected < 4096) {
             if (cursor>=limit || stageIndex>=ExtendedLodStages.count()) break;
             if ((inspected&63)==0 && System.nanoTime()>=deadline) break;
             int first = ExtendedLodStages.startInclusive(stageIndex);
@@ -301,6 +309,10 @@ public final class ExtendedWorldPrefetch {
             long key = pack(x, z);
             if (ExtendedVoxelStore.has(x, z) || IN_FLIGHT.contains(key)) continue;
             var loaded = level.getChunkSource().getChunkNow(x, z);
+            // Vanilla is already generating the core of the player's view.
+            // CHUNK_LOAD queues its final, decorated state for capture.
+            if (flying && loaded == null && Math.max(Math.abs(x-cx), Math.abs(z-cz)) < normal-1)
+                continue;
             if (loaded != null && !canCapture()) {
                 cursor--; // Resume this already-loaded chunk next tick.
                 break;

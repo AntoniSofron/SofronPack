@@ -151,7 +151,10 @@ public final class ExtendedWorldLodRenderer {
     private static final long[] HORIZON_ORDER =
             pl.sofron.extended.ExtendedWorldPrefetch.spiralOffsets(FAR / TILE + 1);
     private static final long HORIZON_SCAN_TIME_NS = 700_000L;
-    private static boolean horizonScanning, horizonAgain, horizonForce;
+    private static final LodFlightWindow flight = new LodFlightWindow();
+    private static final pl.sofron.extended.LodTravel travel = new pl.sofron.extended.LodTravel();
+    private static boolean flying;
+    private static boolean horizonScanning, horizonForce;
     private static int horizonCursor, horizonLimit, horizonAnchorTX, horizonAnchorTZ;
     private static final LongArrayList expiredMeshes = new LongArrayList();
     private static final LongArrayList expiredDirty = new LongArrayList();
@@ -252,23 +255,28 @@ public final class ExtendedWorldLodRenderer {
         handoffEnd = start + ExtendedLodHandoff.overlap(distance);
         boolean moved = centerX != cx || centerZ != cz;
         boolean changedDistance = lastRenderDistance != distance;
-        if (moved || resized || changedDistance || newBand || indexReady) {
-            boolean force = centerX == Integer.MIN_VALUE || changedDistance;
-            centerX = cx; centerZ = cz; lastRenderDistance = distance;
-            if (!horizonScanning) {
-                beginHorizonScan(cx, cz, force);
-            } else {
-                horizonAgain = true;
-            }
-            if (moved || resized || changedDistance) {
-                // Copy keys only; individual GPU buffers are retired gradually.
-                if (expiredMeshes.isEmpty()) expiredMeshes.addAll(MESHES.keySet());
-                if (expiredDirty.isEmpty()) expiredDirty.addAll(DIRTY);
-            }
-        }
         long workStart = System.nanoTime();
         pressure = pl.sofron.extended.LodFramePacing.beginFrame(workStart);
-        workDeadline = workStart + (pressure ? 850_000L : 2_500_000L);
+        flying = travel.moving(cameraX, cameraZ, workStart);
+        workDeadline = workStart + (pressure ? 850_000L : flying ? 1_500_000L : 2_500_000L);
+        if (moved || resized || changedDistance || newBand || indexReady) {
+            boolean force = centerX == Integer.MIN_VALUE || changedDistance;
+            boolean incremental = moved && flight.size() < 4096 && !force && !resized && !newBand && !indexReady
+                    && Math.abs((long)cx-centerX) <= TILE && Math.abs((long)cz-centerZ) <= TILE;
+            if (incremental) {
+                flight.move(centerX, centerZ, cx, cz, radius, Math.max(0, (int)start - TILE));
+            } else {
+                // Initial load, teleport, changed range or a newly available disk index.
+                flight.clear();
+                beginHorizonScan(cx, cz, force || (horizonScanning && horizonForce));
+                expiredMeshes.clear();
+                expiredDirty.clear();
+                expiredMeshes.addAll(MESHES.keySet());
+                expiredDirty.addAll(DIRTY);
+            }
+            centerX = cx; centerZ = cz; lastRenderDistance = distance;
+        }
+        scanFlight(meshCache, minTX, maxTX, minTZ, maxTZ, cx, cz);
         scanHorizon(meshCache, minTX, maxTX, minTZ, maxTZ, cx, cz);
         retireOutOfRange(minTX, maxTX, minTZ, maxTZ);
 
@@ -284,7 +292,7 @@ public final class ExtendedWorldLodRenderer {
             int x = (int)(changed >> 32), z = (int)(long)changed;
             for (int nz = Math.floorDiv(z - halo, TILE); nz <= Math.floorDiv(z + halo, TILE); nz++)
                 for (int nx = Math.floorDiv(x - halo, TILE); nx <= Math.floorDiv(x + halo, TILE); nx++)
-                    if (nx >= minTX && nx <= maxTX && nz >= minTZ && nz <= maxTZ)
+                    if (nx >= minTX && nx <= maxTX && nz >= minTZ && nz <= maxTZ && !outsideHorizon(nx,nz,cx,cz))
                         markDirty(ExtendedVoxelStore.pack(nx, nz));
         }
         for (int i = 0; i < 256; i++) {
@@ -292,7 +300,7 @@ public final class ExtendedWorldLodRenderer {
             Long key = ExtendedTerrainPreview.pollChanged();
             if (key == null) break;
             int x = (int)(key >> 32), z = (int)(long)key;
-            if (x >= minTX && x <= maxTX && z >= minTZ && z <= maxTZ) {
+            if (x >= minTX && x <= maxTX && z >= minTZ && z <= maxTZ && !outsideHorizon(x,z,cx,cz)) {
                 REFRESHED_PREVIEWS.add(key.longValue());
                 markDirty(key);
             }
@@ -372,7 +380,6 @@ public final class ExtendedWorldLodRenderer {
 
     private static void beginHorizonScan(int cx, int cz, boolean force) {
         horizonScanning = true;
-        horizonAgain = false;
         horizonForce = force;
         horizonCursor = 0;
         // Each spiral ring completes a square. Keep the extra border ring
@@ -398,21 +405,40 @@ public final class ExtendedWorldLodRenderer {
                     || outsideHorizon(tx, tz, cx, cz)
                     || insideHandoff(tx, tz, cx, cz)) continue;
             long key = ExtendedVoxelStore.pack(tx, tz);
-            GpuTile current = MESHES.get(key);
-            long detail = detailAt(tx, tz, cx, cz);
-            // Movement scans are not content edits. A pending result already checks
-            // the current detail on completion. Actual edits still call markDirty.
-            if (!pending.isEmpty() && pending.containsKey(key)) continue;
-            if ((current == null || horizonForce || current.detail() != detail || DIRTY.contains(key))
-                    && (hasChunkData(tx, tz)
-                        || ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, detail))) {
-                markDirty(key);
+            inspectTile(meshCache, tx, tz, key, cx, cz, horizonForce);
+        }
+        if (horizonCursor >= horizonLimit) horizonScanning = false;
+    }
+
+    private static void scanFlight(Path meshCache, int minX, int maxX, int minZ, int maxZ, int cx, int cz) {
+        if (flight.size() == 0) return;
+        long start = System.nanoTime();
+        for (int i=0; i<HORIZON_TILES_PER_FRAME && flight.size()>0; i++) {
+            if (i>0 && (exhausted() || System.nanoTime()-start >= HORIZON_SCAN_TIME_NS)) break;
+            long key = flight.poll();
+            int tx = (int)(key >> 32), tz = (int)key;
+            // Evaluate against the latest camera, including a mid-queue reversal.
+            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ || outsideHorizon(tx,tz,cx,cz)) {
+                GpuTile tile = MESHES.remove(key);
+                if (tile != null) { visibilityValid = false; tile.close(); }
+                DIRTY.remove(key);
+                REFRESHED_PREVIEWS.remove(key);
+            } else if (!insideHandoff(tx,tz,cx,cz)) {
+                inspectTile(meshCache, tx, tz, key, cx, cz, false);
             }
         }
-        if (horizonCursor >= horizonLimit) {
-            horizonScanning = false;
-            if (horizonAgain)
-                beginHorizonScan(cx, cz, false);
+    }
+
+    private static void inspectTile(Path meshCache, int tx, int tz, long key, int cx, int cz, boolean force) {
+        GpuTile current = MESHES.get(key);
+        long detail = detailAt(tx, tz, cx, cz);
+        // Movement scans are not content edits. A pending result already checks
+        // the current detail on completion. Actual edits still call markDirty.
+        if (!pending.isEmpty() && pending.containsKey(key)) return;
+        if ((current == null || force || current.detail() != detail || DIRTY.contains(key))
+                && (hasChunkData(tx, tz)
+                    || ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, detail))) {
+            markDirty(key);
         }
     }
 
@@ -585,9 +611,9 @@ public final class ExtendedWorldLodRenderer {
     private static void enqueue(long key) {
         if (queueX == Integer.MIN_VALUE || queued.contains(key) || pending.containsKey(key)) return;
         int tx = (int)(key >> 32), tz = (int)key;
-        if (outsideHorizon(tx, tz, queueX, queueZ)) return;
+        if (outsideHorizon(tx, tz, centerX, centerZ)) return;
         GpuTile current = MESHES.get(key);
-        long detail = detailAt(tx, tz, queueX, queueZ);
+        long detail = detailAt(tx, tz, centerX, centerZ);
         boolean reduction = current != null && ExtendedLodLevels.requiresCoarsening(
                 current.detail(), detail);
         // New geometry and upgrades are view-prioritised. Downgrades must
@@ -757,27 +783,29 @@ public final class ExtendedWorldLodRenderer {
         if (pending.isEmpty()) return;
         var jobs = pending.long2ObjectEntrySet().fastIterator();
         int uploaded = 0, transferredBytes = 0;
+        int uploadLimit = pressure ? 256 * 1024 : flying ? 512 * 1024 : GPU_BYTES_PER_FRAME;
         long startUpload = System.nanoTime();
         while (jobs.hasNext() && uploaded < GPU_UPLOADS_PER_FRAME) {
             if (uploaded > 0 && (exhausted() || System.nanoTime() - startUpload >= GPU_UPLOAD_TIME_BUDGET_NS))
                 break; // GPU work is amortized over frames, never discarded.
             var entry = jobs.next();
             var job = entry.getValue();
-            if (!job.result.isDone()) continue;
-            var mesh = job.result.join();
-            int bytes = mesh.vertices().remaining();
             long key = entry.getLongKey();
             int tx = (int)(key >> 32), tz = (int)key;
             if (tx < minX || tx > maxX || tz < minZ || tz > maxZ || outsideHorizon(tx,tz,cx,cz)) {
+                job.result.cancel(false);
                 jobs.remove();
                 if (stagedRegion != null && stagedKey == key) discardStagedUpload();
                 continue;
             }
+            // A partial upload must finish even if the frame budget increases.
+            if (stagedRegion != null && stagedKey != key) continue;
+            if (!job.result.isDone()) continue;
+            var mesh = job.result.join();
+            int bytes = mesh.vertices().remaining();
             ExtendedGpuGeometryArena.Region completed = null;
-            if (bytes > GPU_BYTES_PER_FRAME) {
-                if (stagedRegion != null && stagedKey != key) continue;
-                int budget = GPU_BYTES_PER_FRAME - transferredBytes;
-                if (pressure) budget = Math.min(budget, 256 * 1024);
+            if (bytes > uploadLimit || (stagedRegion != null && stagedKey == key)) {
+                int budget = uploadLimit - transferredBytes;
                 if (budget == 0) break;
                 if (stagedRegion == null) {
                     if (geometryArena == null) geometryArena = new ExtendedGpuGeometryArena(device);
@@ -794,7 +822,7 @@ public final class ExtendedWorldLodRenderer {
                 completed = stagedRegion;
                 stagedRegion = null;
             } else {
-                if (bytes > GPU_BYTES_PER_FRAME - transferredBytes) continue;
+                if (bytes > uploadLimit - transferredBytes) continue;
                 transferredBytes += bytes;
             }
             jobs.remove();
@@ -923,7 +951,9 @@ public final class ExtendedWorldLodRenderer {
         reprioritizeCursor = 0;
         expiredMeshes.clear();
         expiredDirty.clear();
-        horizonScanning = horizonAgain = horizonForce = false;
+        flight.clear();
+        travel.reset();
+        horizonScanning = horizonForce = false;
         horizonCursor = 0;
         queueX = Integer.MIN_VALUE;
     }

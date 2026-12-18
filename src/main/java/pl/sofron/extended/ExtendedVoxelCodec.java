@@ -14,10 +14,18 @@ public final class ExtendedVoxelCodec {
 
     // Reuse only scratch, never the byte[] handed to a VoxelChunk. Different
     // world heights and palette widths can alternate on the same encoder.
+    // Only the synchronous compressor sees these bytes and the exact length.
+    private static final class RunBuffer extends ByteArrayOutputStream {
+        RunBuffer() { super(4096); }
+        byte[] compressRuns(int mode, byte[] buffer, byte[] best) {
+            return compress(buf, count, mode, buffer, best);
+        }
+    }
+
     private static final class Scratch {
         final byte[] buffer=new byte[8192];
         byte[] legacy=new byte[0], packed=new byte[0];
-        final ByteArrayOutputStream runs=new ByteArrayOutputStream(4096);
+        final RunBuffer runs=new RunBuffer();
     }
     private static final ThreadLocal<Scratch> LOCAL=ThreadLocal.withInitial(Scratch::new);
 
@@ -33,7 +41,7 @@ public final class ExtendedVoxelCodec {
         while (used > 0 && cells[used - 1] == 0) used--;
         Scratch scratch=cells.length<=256*1024 ? LOCAL.get() : new Scratch();
         byte[] buffer=scratch.buffer;
-        byte[] sparse = encodeSparseLayers(cells, used, paletteSize, buffer);
+        byte[] sparse = encodeSparseLayers(cells, used, paletteSize, buffer, scratch.runs);
         if (sparse != null) return sparse;
         int legacySize=cells.length*2,packedSize=(cells.length*bits+7)/8;
         if(scratch.legacy.length<legacySize) scratch.legacy=new byte[legacySize];
@@ -60,7 +68,7 @@ public final class ExtendedVoxelCodec {
         // original fast zlib representation. No downsampling or eviction.
         byte[] best = compress(legacy,legacySize,0,buffer,null);
         best = compress(packed,packedSize,BITS,buffer,best);
-        ByteArrayOutputStream runs=scratch.runs;
+        RunBuffer runs=scratch.runs;
         runs.reset();
         int height = cells.length / GRID_AREA;
         int activeHeight = (used + GRID_AREA - 1) / GRID_AREA;
@@ -78,14 +86,14 @@ public final class ExtendedVoxelCodec {
             // Abort this candidate on very noisy volumes, not the chunk.
             if (runs.size() > legacySize) return best;
         }
-        return compress(runs.toByteArray(), COLUMN_RUNS, buffer, best);
+        return runs.compressRuns(COLUMN_RUNS, buffer, best);
     }
 
-    private static byte[] encodeSparseLayers(short[] cells, int used, int paletteSize, byte[] buffer) {
+    private static byte[] encodeSparseLayers(short[] cells, int used, int paletteSize, byte[] buffer, RunBuffer raw) {
         // In terrain layers one state usually dominates. Store its ID and only
         // the positions and states of exceptions. Cap scratch space on noisy data.
         int limit = cells.length / 8;
-        ByteArrayOutputStream raw = new ByteArrayOutputStream(Math.min(1024, limit));
+        raw.reset();
         for (int start=0; start<used; start+=GRID_AREA) {
             int base=cells[start+128];
             if (base<0 || base>=paletteSize) throw new IllegalArgumentException("Invalid layer state");
@@ -102,7 +110,7 @@ public final class ExtendedVoxelCodec {
             raw.write(0);
             if (raw.size()>limit) return null;
         }
-        return compress(raw.toByteArray(),SPARSE_LAYERS,buffer,null);
+        return raw.compressRuns(SPARSE_LAYERS,buffer,null);
     }
 
     private static byte[] encodeStrata(short[] cells, int paletteSize) {
@@ -233,10 +241,6 @@ public final class ExtendedVoxelCodec {
             if ((b & 128) == 0) return value;
         }
         throw new IllegalArgumentException("Oversized column run");
-    }
-
-    private static byte[] compress(byte[] raw, int mode, byte[] buffer, byte[] best) {
-        return compress(raw,raw.length,mode,buffer,best);
     }
 
     private static byte[] compress(byte[] raw,int length,int mode,byte[] buffer,byte[] best) {
