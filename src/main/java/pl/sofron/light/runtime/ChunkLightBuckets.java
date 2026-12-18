@@ -1,7 +1,7 @@
 package pl.sofron.light.runtime;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +13,7 @@ public final class ChunkLightBuckets {
     private StationaryOcclusion geometry = new StationaryOcclusion();
     public StationaryOcclusion geometry(){return geometry;}
     public int geometryReach(){return (int)Math.ceil(maxRadius/16.0)+1;}
-    private final Map<Long, List<LightSource>> buckets = new HashMap<>();
+    private final Long2ObjectOpenHashMap<List<LightSource>> buckets = new Long2ObjectOpenHashMap<>();
     // Store the result for each queried target column, not just its emitters.
     // When a source changes, only its nearby columns need rebuilding.
     // Upper bound covers the largest supported 129x129 atlas. Without an LRU
@@ -101,7 +101,15 @@ public final class ChunkLightBuckets {
         List<LightSource> existing = affectingCache.get(targetKey);
         if (existing != null) return existing;
 
-        ArrayList<LightSource> found = new ArrayList<>();
+        List<LightSource> result=collect(cx,cz);
+        affectingCache.put(targetKey,result);
+        return result;
+    }
+
+    // A one-pass atlas snapshot visits each target just once. Avoid constructing
+    // a second map of thousands of target lists, especially for unlit columns.
+    List<LightSource> collect(int cx,int cz) {
+        ArrayList<LightSource> found = null;
         int reach = (int)Math.ceil(maxRadius / 16.0);
         double minX = cx * 16.0, maxX = minX + 16.0;
         double minZ = cz * 16.0, maxZ = minZ + 16.0;
@@ -113,13 +121,14 @@ public final class ChunkLightBuckets {
                     double nearX = Math.max(minX, Math.min(maxX, light.x()));
                     double nearZ = Math.max(minZ, Math.min(maxZ, light.z()));
                     double dx = nearX - light.x(), dz = nearZ - light.z();
-                    if (dx * dx + dz * dz <= light.radius() * light.radius()) found.add(light);
+                    if (dx * dx + dz * dz <= light.radius() * light.radius()) {
+                        if(found==null) found=new ArrayList<>();
+                        found.add(light);
+                    }
                 }
             }
         }
-        List<LightSource> result = List.copyOf(found);
-        affectingCache.put(targetKey, result);
-        return result;
+        return found==null ? List.of() : List.copyOf(found);
     }
 
     private static long key(int x, int z) {

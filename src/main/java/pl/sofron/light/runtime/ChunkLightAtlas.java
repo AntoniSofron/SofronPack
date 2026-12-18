@@ -4,7 +4,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,7 +26,7 @@ public final class ChunkLightAtlas {
             return size() > 16;
         }
     };
-    private final Map<Long,Column> cached = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Column> cached = new Long2ObjectOpenHashMap<>();
     // Reuse off-heap staging memory. Repeated reallocations of multi-megabyte
     // direct buffers on every atlas revision trigger expensive native cleanup.
     private ByteBuffer staging;
@@ -52,19 +52,19 @@ public final class ChunkLightAtlas {
         int size = 1+cells;
         int references = 0;
         Column[] columns = new Column[cells];
-        cached.keySet().removeIf(key -> {
-            int x = (int)(key >> 32)-originX, z = key.intValue()-originZ;
+        cached.keySet().removeIf((long key) -> {
+            int x = (int)(key >> 32)-originX, z = (int)key-originZ;
             return x < 0 || z < 0 || x >= width || z >= width;
         });
         for (int z=0; z<width; z++) for (int x=0; x<width; x++) {
             int cx = originX+x, cz = originZ+z;
             long key = ((long)cx << 32) | (cz & 0xffffffffL);
-            List<LightSource> lights = index.affecting(cx,cz);
+            List<LightSource> lights = index.collect(cx,cz);
             if (lights.isEmpty()) { cached.remove(key); continue; }
             var geometry=index.geometry();
-            var neighborhood=geometry.known()?geometry.neighborhood(cx,cz,index.geometryReach()):List.<StationaryOcclusion.Column>of();
             Column column = cached.get(key);
-            if (column == null || !column.lights.equals(lights) || !column.geometry.equals(neighborhood)) {
+            if (column == null || !column.lights.equals(lights) || !geometry.matches(cx,cz,index.geometryReach(),column.geometry)) {
+                var neighborhood=geometry.known()?geometry.neighborhood(cx,cz,index.geometryReach()):List.<StationaryOcclusion.Column>of();
                 column = new Column(lights, neighborhood, encode(lights,cx*16,cz*16,geometry));
                 cached.put(key,column);
             }

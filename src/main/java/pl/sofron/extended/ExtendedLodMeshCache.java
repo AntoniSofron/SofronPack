@@ -205,9 +205,10 @@ public final class ExtendedLodMeshCache {
         Path file = fileFor(root, tx, tz, detail);
         DirectoryIndex known = index(root);
         if (known.complete && !known.paths.contains(file)) return null;
-        if (!Files.isRegularFile(file)) return null;
         try {
-            long length = Files.size(file);
+            var attr=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
+            if(!attr.isRegularFile()) return null;
+            long length = attr.size();
             if (length < HEADER_BYTES || length > MAX_PACKED_BYTES + HEADER_BYTES) return null;
             try (DataInputStream in = new DataInputStream(
                     new BufferedInputStream(Files.newInputStream(file), 65536))) {
@@ -261,6 +262,7 @@ public final class ExtendedLodMeshCache {
                 result.flip();
                 return new Packed(result, quads, true);
             }
+        } catch (java.nio.file.NoSuchFileException missing) { return null;
         } catch (IOException | IllegalArgumentException problem) {
             warn("read", problem);
             return null;
@@ -277,21 +279,16 @@ public final class ExtendedLodMeshCache {
         if (size <= 0 || size > MAX_PACKED_BYTES) return;
         Path target = fileFor(root, tx, tz, detail);
         Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+        boolean moved=false;
+        long fileBytes;
         try {
             Files.createDirectories(target.getParent());
             try (java.io.RandomAccessFile output = new java.io.RandomAccessFile(temporary.toFile(), "rw")) {
                 output.setLength(0);
-                output.writeInt(MAGIC);
-                output.writeInt(VERSION);
-                output.writeInt(tx);
-                output.writeInt(tz);
-                output.writeLong(detail);
-                output.write(fingerprint);
-                output.writeInt(packed.quads());
-                output.writeInt(size);
-                output.writeInt(0); // compressed length patched below
-                output.writeInt(0); // CRC32 patched below
-                long dataStart = output.getFilePointer();
+                // Reserve the fixed header and write it once, after compression.
+                // RandomAccessFile.writeInt issues individual byte writes.
+                output.seek(HEADER_BYTES);
+                long dataStart=HEADER_BYTES;
 
                 CRC32 checksum = new CRC32();
                 Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION);
@@ -329,9 +326,13 @@ public final class ExtendedLodMeshCache {
 
                 long compressedSize = output.getFilePointer() - dataStart;
                 if (compressedSize <= 0 || compressedSize > MAX_PACKED_BYTES) return;
-                output.seek(dataStart - 8);
-                output.writeInt((int) compressedSize);
-                output.writeInt((int) checksum.getValue());
+                ByteBuffer header=ByteBuffer.allocate(HEADER_BYTES);
+                header.putInt(MAGIC).putInt(VERSION).putInt(tx).putInt(tz).putLong(detail)
+                        .put(fingerprint).putInt(packed.quads()).putInt(size)
+                        .putInt((int)compressedSize).putInt((int)checksum.getValue());
+                fileBytes=HEADER_BYTES+compressedSize;
+                output.seek(0);
+                output.write(header.array());
             }
             DirectoryIndex found = index(root);
             synchronized (found) {
@@ -341,14 +342,16 @@ public final class ExtendedLodMeshCache {
                 } catch (AtomicMoveNotSupportedException unsupported) {
                     Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
                 }
+                moved=true;
                 found.available = true;
-                remember(found, target, Files.size(target));
+                remember(found, target, fileBytes);
                 prune(found);
+                return;
             }
         } catch (IOException problem) {
             warn("write", problem);
         } finally {
-            try { Files.deleteIfExists(temporary); }
+            try { if(!moved) Files.deleteIfExists(temporary); }
             catch (IOException ignored) { }
         }
     }

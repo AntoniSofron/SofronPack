@@ -45,6 +45,7 @@ public final class ExtendedWorldPrefetch {
     private static final ExecutorService ENCODERS = Executors.newFixedThreadPool(2, task -> {
         Thread thread = new Thread(task, "SofronPack-LOD-Encode-" + ENCODER_THREADS.incrementAndGet());
         thread.setDaemon(true);
+        thread.setPriority(Thread.NORM_PRIORITY-1);
         return thread;
     });
     private static TicketType generationTicket;
@@ -56,6 +57,7 @@ public final class ExtendedWorldPrefetch {
     private static long epoch;
     private static int ticks, cursor, nearbyCursor, stageIndex;
     private static int pending, nearbyPending;
+    private static int lastSweep,sweepX,sweepZ,sweepRadius;
     private static final int MAX_CAPTURES_PER_TICK = 2;
     private static final long CAPTURE_TICK_NS = 1_500_000L;
     private static int capturesThisTick;
@@ -168,7 +170,7 @@ public final class ExtendedWorldPrefetch {
             pending = nearbyPending = 0;
             READY_CAPTURES.clear();
             lastLevel = null;
-            cursor = nearbyCursor = ticks = stageIndex = 0;
+            cursor = nearbyCursor = ticks = stageIndex = lastSweep = sweepRadius = 0;
             IN_FLIGHT.clear();
             recentlyLoaded.clear();
             edited.clear();
@@ -257,24 +259,26 @@ public final class ExtendedWorldPrefetch {
         if (!busyServer) {
             submitBudget = Math.min(submitBudget, captureCost.budget(8, 3_000_000L));
         }
+        // A warm stationary world used to rescan all 66,049 offsets every second.
+        // Retry missing chunks periodically, immediately on movement or a wider view.
+        int visible=VisibilityRange.preparationChunks();
+        int side=2*Math.min(RADIUS,visible+8)+1;
+        int limit=side*side;
+        if (cursor>=limit || stageIndex>=ExtendedLodStages.count()) {
+            if (ticks-lastSweep<200 && cx==sweepX && cz==sweepZ && visible==sweepRadius) return;
+            lastSweep=ticks; sweepX=cx; sweepZ=cz; sweepRadius=visible;
+            stageIndex=cursor=0;
+        }
         long requestEpoch = epoch;
         long[] requests = new long[submitBudget];
         int submitted = 0, requestCount = 0, inspected = 0;
         var storage = level.getDataStorage().computeIfAbsent(TicketStorage.TYPE);
         int ticketLevel = ChunkLevel.byStatus(ChunkStatus.FEATURES);
         // Include the scheduler anchor drift, then reject actual out-of-range requests.
-        int visible = VisibilityRange.preparationChunks();
-        int side = 2 * Math.min(RADIUS, visible + 8) + 1;
-        int limit = side * side;
-        // Submit near to far without blocking all later rings on one slow future.
+        long deadline=System.nanoTime()+750_000L;
         while (submitted < submitBudget && pending < MAX_PENDING && inspected < 4096) {
-            if (cursor >= limit || stageIndex >= ExtendedLodStages.count()) {
-                // All seven bands have been processed. Do not spin through
-                // the 128-chunk world every tick once the cache is complete.
-                if (ticks % 20 != 0) break;
-                stageIndex = cursor = 0;
-            }
-
+            if (cursor>=limit || stageIndex>=ExtendedLodStages.count()) break;
+            if ((inspected&63)==0 && System.nanoTime()>=deadline) break;
             int first = ExtendedLodStages.startInclusive(stageIndex);
             int last = ExtendedLodStages.endExclusive(stageIndex);
             if (cursor < first) cursor = first;
@@ -444,11 +448,8 @@ public final class ExtendedWorldPrefetch {
         result[i++] = pack(0, 0);
         for (int ring = 1; ring <= radius; ring++) {
             for (int dz = -ring; dz <= ring; dz++) {
-                for (int dx = -ring; dx <= ring; dx++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
-                        result[i++] = pack(dx, dz);
-                    }
-                }
+                int step=Math.abs(dz)==ring ? 1 : 2*ring;
+                for (int dx=-ring;dx<=ring;dx+=step) result[i++]=pack(dx,dz);
             }
         }
         if (i != result.length) throw new IllegalStateException("Invalid LOD ring traversal");

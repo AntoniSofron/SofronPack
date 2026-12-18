@@ -6,24 +6,30 @@ import java.util.TreeMap;
 /** Reclaimable first-fit suballocations inside a shared RenderPearl GPU page. */
 public final class ExtendedArenaRanges {
     private final int size;
+    // Upper bound until a failed scan measures the exact largest hole.
+    private int largest;
     private final TreeMap<Integer, Integer> free = new TreeMap<>();
 
     public ExtendedArenaRanges(int size) {
         if (size <= 0) throw new IllegalArgumentException("Arena size");
-        this.size = size;
+        this.size = largest = size;
         free.put(0, size);
     }
 
     public int allocate(int bytes) {
         if (bytes <= 0) throw new IllegalArgumentException("Allocation size");
+        if(bytes>largest) return -1;
+        int max=0;
         for (var it = free.entrySet().iterator(); it.hasNext();) {
             var range = it.next();
-            if (range.getValue() < bytes) continue;
+            if (range.getValue() < bytes) { max=Math.max(max,range.getValue()); continue; }
             int offset = range.getKey(), remainder = range.getValue() - bytes;
             it.remove();
             if (remainder > 0) free.put(offset + bytes, remainder);
+            if(free.size()<=1) largest=free.isEmpty()?0:free.get(free.firstKey());
             return offset;
         }
+        largest=max;
         return -1;
     }
 
@@ -51,6 +57,7 @@ public final class ExtendedArenaRanges {
             }
         }
         free.put(start, length);
+        largest=Math.max(largest,length);
     }
 
     public boolean isEmpty() {

@@ -38,12 +38,25 @@ public final class ExtendedPackedQuads {
     public static ByteBuffer pack(ByteBuffer source) {return pack(source,null);}
 
     public static ByteBuffer pack(ByteBuffer source,LodRgbLighting lighting) {
-        int start = source.position(), length = source.remaining();
-        if (length % OLD_QUAD_BYTES != 0)
-            throw new IllegalArgumentException("Unaligned legacy quad payload");
-        int quads = length / OLD_QUAD_BYTES;
-        ByteBuffer output = ByteBuffer.allocateDirect(Math.multiplyExact(quads, QUAD_BYTES))
-                .order(ByteOrder.nativeOrder());
+        return packParts(source,null,lighting);
+    }
+
+    /** Feed both worker views straight into one owned buffer for GPU upload and disk I/O. */
+    public static ByteBuffer packParts(ByteBuffer source, ByteBuffer extra, LodRgbLighting lighting) {
+        int count=Math.addExact(count(source),extra==null ? 0 : count(extra));
+        ByteBuffer output=ByteBuffer.allocateDirect(Math.multiplyExact(count,QUAD_BYTES)).order(ByteOrder.nativeOrder());
+        append(source,output,lighting);
+        if (extra!=null) append(extra,output,lighting);
+        return output.flip();
+    }
+
+    private static int count(ByteBuffer source) {
+        if (source.remaining()%OLD_QUAD_BYTES!=0) throw new IllegalArgumentException("Unaligned legacy quad payload");
+        return source.remaining()/OLD_QUAD_BYTES;
+    }
+
+    private static void append(ByteBuffer source,ByteBuffer output,LodRgbLighting lighting) {
+        int start=source.position(),quads=source.remaining()/OLD_QUAD_BYTES;
         for (int quad = 0; quad < quads; quad++) {
             int base = start + quad * OLD_QUAD_BYTES;
             int alpha = source.get(base + 20 + 3) & 255;
@@ -85,7 +98,6 @@ public final class ExtendedPackedQuads {
             }
             output.putInt(rgb | (repeating ? 1 : 0));
         }
-        return output.flip();
     }
 
     private static short fixed(float coordinate) {

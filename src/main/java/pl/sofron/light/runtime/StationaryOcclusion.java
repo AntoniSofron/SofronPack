@@ -2,9 +2,9 @@ package pl.sofron.light.runtime;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.List;
-import java.util.Map;
+
 import pl.sofron.light.engine.LightOcclusion;
 
 /** Immutable column masks shared by the client index and the background light worker.
@@ -28,7 +28,7 @@ public final class StationaryOcclusion implements LightOcclusion {
         }
         boolean same(Column other){return other!=null&&minSection==other.minSection&&Arrays.deepEquals(sections,other.sections);}
     }
-    private final Map<Long,Column> columns = new HashMap<>();
+    private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
     private boolean known;
     public StationaryOcclusion snapshot(){
         var copy=new StationaryOcclusion();
@@ -54,6 +54,17 @@ public final class StationaryOcclusion implements LightOcclusion {
         for(int z=cz-reach;z<=cz+reach;z++)for(int x=cx-reach;x<=cx+reach;x++)
             result.add(columns.get(key(x,z)));
         return result;
+    }
+    // Cache hits still need to detect a changed neighboring wall. Compare immutable
+    // column references in place instead of allocating a new list for every hit.
+    boolean matches(int cx,int cz,int reach,List<Column> previous) {
+        if (!known) return previous.isEmpty();
+        int side=2*reach+1;
+        if (previous.size()!=side*side) return false;
+        int i=0;
+        for(int z=cz-reach;z<=cz+reach;z++)for(int x=cx-reach;x<=cx+reach;x++)
+            if(columns.get(key(x,z))!=previous.get(i++))return false;
+        return true;
     }
     public static void set(long[] bits,int x,int y,int z){
         int at=((y&15)*16+(z&15))*16+(x&15);

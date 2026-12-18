@@ -140,6 +140,7 @@ public final class ExtendedVoxelStore {
                     header.writeInt(VERSION);
                 }
             }
+            CRC32 checksum=new CRC32();
             boolean upgradeHeader;
             long lastGood = 8L;
             try (DataInputStream in = new DataInputStream(new BufferedInputStream(
@@ -151,6 +152,7 @@ public final class ExtendedVoxelStore {
                 upgradeHeader = version < VERSION;
                 legacyArchive = version < 6;
                 repackV4 = version == LEGACY_VERSION;
+                byte[] payload=new byte[8192];
                 while (true) {
                     int size;
                     try { size = in.readInt(); }
@@ -159,13 +161,13 @@ public final class ExtendedVoxelStore {
                     int crc;
                     try { crc = in.readInt(); }
                     catch (EOFException eof) { break; }
-                    byte[] payload = in.readNBytes(size);
-                    if (payload.length != size) break;
-                    CRC32 checksum = new CRC32();
-                    checksum.update(payload);
+                    if (payload.length<size) payload=new byte[size];
+                    if (in.readNBytes(payload,0,size)!=size) break;
+                    checksum.reset();
+                    checksum.update(payload,0,size);
                     if ((int)checksum.getValue() != crc) break;
                     VoxelChunk chunk;
-                    try { chunk = readPayload(payload); }
+                    try { chunk = readPayload(payload,size); }
                     catch (IOException | IllegalArgumentException ex) { break; }
                     long key = pack(chunk.chunkX(), chunk.chunkZ());
                     chunks.put(new ChunkKey(chunk.chunkX(), chunk.chunkZ()), chunk);
@@ -404,6 +406,11 @@ public final class ExtendedVoxelStore {
         return () -> encodeSections(chunkX, chunkZ, minY, grass, packedFoliage, water, sections);
     }
 
+    // Block states are immutable registry singletons. Bound each encoder's table
+    // so modded states cannot cause unbounded retention.
+    private static final ThreadLocal<IdentityHashMap<BlockState,String>> STATE_IDS=
+            ThreadLocal.withInitial(IdentityHashMap::new);
+
     private static VoxelChunk encodeSections(int chunkX, int chunkZ, int minimum,
             int grass, int foliage, int water, LevelChunkSection[] sections) {
         int count = sections.length * 16;
@@ -448,7 +455,9 @@ public final class ExtendedVoxelStore {
         short material = 0;
         if (!state.isAir() && (state.getRenderShape() != RenderShape.INVISIBLE || !state.getFluidState().isEmpty())) {
             material = (short) palette.size();
-            palette.add(serializeState(state));
+            var ids=STATE_IDS.get();
+            if (ids.size()>=4096) ids.clear();
+            palette.add(ids.computeIfAbsent(state,ExtendedVoxelStore::serializeState));
         }
         mapping.put(state, material);
         return material;
@@ -525,7 +534,11 @@ public final class ExtendedVoxelStore {
     }
 
     static VoxelChunk readPayload(byte[] payload) throws IOException {
-        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(payload))) {
+        return readPayload(payload,payload.length);
+    }
+
+    private static VoxelChunk readPayload(byte[] payload,int size) throws IOException {
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(payload,0,size))) {
             int x = in.readInt(), z = in.readInt(), y = in.readInt();
             int count = in.readUnsignedShort();
             int grassTint = in.readInt(), foliageTint = in.readInt(), waterTint = in.readInt();

@@ -18,8 +18,12 @@ public final class ExtendedSurfaceMesh {
             Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
     };
     private final LinkedHashMap<Long, Columns> cache = new LinkedHashMap<>(512, .75f, true);
-    private final ByteBuffer staging = ByteBuffer.allocate(SIDE * SIDE * 10 * 4 * ExtendedVoxelMesher.VERTEX_BYTES)
-            .order(ByteOrder.nativeOrder());
+    private ByteBuffer staging;
+    private final boolean borrowed;
+    public ExtendedSurfaceMesh() { this(false); }
+
+    /** In borrowed mode the result is valid only until the next build on this instance. */
+    public ExtendedSurfaceMesh(boolean borrowed) { this.borrowed=borrowed; }
 
     private static final class Columns {
         final VoxelChunk source;
@@ -152,6 +156,8 @@ public final class ExtendedSurfaceMesh {
             }
             data[i] = columns;
         }
+        if (staging==null) staging=ByteBuffer.allocate(SIDE * SIDE * 10 * 4 * ExtendedVoxelMesher.VERTEX_BYTES)
+            .order(ByteOrder.nativeOrder());
         staging.clear();
         for (int cz = 0; cz < TILE; cz++) for (int cx = 0; cx < TILE; cx++) {
             int detail = 1 << (int)((detailMap >>> (2 * (cz * TILE + cx))) & 3);
@@ -222,6 +228,10 @@ public final class ExtendedSurfaceMesh {
             tops.finish();
         }
         staging.flip();
+        if (borrowed) {
+            var view=staging.asReadOnlyBuffer().order(ByteOrder.nativeOrder());
+            return new Mesh(view,view.remaining()/(4*ExtendedVoxelMesher.VERTEX_BYTES));
+        }
         ByteBuffer vertices = ByteBuffer.allocateDirect(staging.remaining()).order(ByteOrder.nativeOrder());
         vertices.put(staging).flip();
         return new Mesh(vertices, vertices.remaining() / (4 * ExtendedVoxelMesher.VERTEX_BYTES));

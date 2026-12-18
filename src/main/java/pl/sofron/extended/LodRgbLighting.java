@@ -46,6 +46,11 @@ public final class LodRgbLighting {
 
     /** One cache per world, material atlas and lighting configuration, owned by the mesh worker. */
     public static final class Builder {
+        private final ExtendedVolumeMesh volumes;
+        // Only the renderer borrows the resulting image until pack() completes.
+        private final ChunkLightAtlas workerAtlas;
+        public Builder() { this(null); }
+        public Builder(ExtendedVolumeMesh volumes) { this.volumes=volumes; this.workerAtlas=volumes==null ? null : new ChunkLightAtlas(); }
         private final java.util.LinkedHashMap<Long, Column> columns = new java.util.LinkedHashMap<>(128, .75f, true);
 
         public LodRgbLighting build(ExtendedVoxelStore.VoxelChunk[] chunks,
@@ -69,7 +74,7 @@ public final class LodRgbLighting {
                 long key = ExtendedVoxelStore.pack(c.chunkX(), c.chunkZ());
                 var column = columns.get(key);
                 if (column == null || column.source() != c) {
-                    column = scan(c, materials, settings);
+                    column = scan(c, materials, settings, volumes==null ? null : volumes.cachedCells(c));
                     // Do not retain enormous emitter lists for dense lava columns.
                     if (column.lights().size() <= 512) {
                         columns.put(key, column);
@@ -81,13 +86,13 @@ public final class LodRgbLighting {
             }
             if(index.sourceCount()==0)return null;
             int cx=tx*4,cz=tz*4;
-            var atlas=new ChunkLightAtlas().build(index,cx,cz,4);
+            var atlas=(workerAtlas==null ? new ChunkLightAtlas() : workerAtlas).build(index,cx,cz,4);
             return new LodRgbLighting(atlas.bytes().asIntBuffer(),cx*16,cz*16,4);
         }
     }
 
     private static Column scan(ExtendedVoxelStore.VoxelChunk c, ExtendedVoxelMesher.MaterialResolver materials,
-                               Settings settings) {
+                               Settings settings, short[] cells) {
         String[] palette=c.palette();
         boolean[] solid=new boolean[palette.length];
         float[] radius=new float[palette.length];
@@ -102,7 +107,7 @@ public final class LodRgbLighting {
                 if(level>0){radius[i]=BlockLightRules.tintRadius(r,settings.radius(),level);rules[i]=r;}
             }
         }
-        short[] cells=c.unpack();
+        if (cells==null) cells=c.unpack();
         long[][] mask=new long[(c.yCount()+15)/16][];
         int x0=c.chunkX()*16,z0=c.chunkZ()*16;
         var sources=new ArrayList<LightSource>();

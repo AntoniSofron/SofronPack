@@ -23,8 +23,12 @@ public final class ExtendedVolumeMesh {
     private final LinkedHashMap<Long, ChunkMesh> recent = new LinkedHashMap<>(128, .75f, true);
     private int recentBytes;
     private static final int CACHE_BYTES = 12 * 1024 * 1024;
-    private ByteBuffer staging = ByteBuffer.allocate(ExtendedVoxelMesher.MAX_QUADS
-            * 4 * ExtendedVoxelMesher.VERTEX_BYTES).order(ByteOrder.nativeOrder());
+    private ByteBuffer staging;
+    private final boolean borrowed;
+    public ExtendedVolumeMesh() { this(false); }
+
+    /** In borrowed mode the result is valid only until the next build on this instance. */
+    public ExtendedVolumeMesh(boolean borrowed) { this.borrowed=borrowed; }
 
     private static final class Volume {
         final VoxelChunk source;
@@ -139,6 +143,12 @@ public final class ExtendedVolumeMesh {
         }
     }
 
+    // Lighting on the same worker can read the exact source, even on coarse LOD rings.
+    short[] cachedCells(VoxelChunk source) {
+        Volume v=cache.get(ExtendedVoxelStore.pack(source.chunkX(),source.chunkZ()));
+        return v!=null && v.source==source ? v.cells[0] : null;
+    }
+
     private void reserveQuad() {
         reserve(4 * ExtendedVoxelMesher.VERTEX_BYTES);
     }
@@ -167,6 +177,8 @@ public final class ExtendedVolumeMesh {
             volume.prepare(levels[i]);
             data[i] = volume;
         }
+        if (staging==null) staging=ByteBuffer.allocate(ExtendedVoxelMesher.MAX_QUADS
+            * 4 * ExtendedVoxelMesher.VERTEX_BYTES).order(ByteOrder.nativeOrder());
         staging.clear();
         for (int cz = 0; cz < TILE; cz++) for (int cx = 0; cx < TILE; cx++) {
             int owner = (cz + 1) * (TILE + 2) + cx + 1;
@@ -305,6 +317,10 @@ public final class ExtendedVolumeMesh {
             }
         }
         staging.flip();
+        if (borrowed) {
+            var view=staging.asReadOnlyBuffer().order(ByteOrder.nativeOrder());
+            return new Mesh(view,view.remaining()/(4*ExtendedVoxelMesher.VERTEX_BYTES));
+        }
         var vertices = ByteBuffer.allocateDirect(staging.remaining()).order(ByteOrder.nativeOrder());
         vertices.put(staging).flip();
         return new Mesh(vertices, vertices.remaining() / (4 * ExtendedVoxelMesher.VERTEX_BYTES));

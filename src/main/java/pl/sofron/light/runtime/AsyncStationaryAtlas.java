@@ -33,11 +33,16 @@ public final class AsyncStationaryAtlas {
         Result previous = published;
         pending = CompletableFuture.supplyAsync(() -> {
             ChunkLightAtlas.Snapshot temporary = atlas.build(input,x,z,width);
-            ByteBuffer bytes = ByteBuffer.allocateDirect(temporary.bytes().remaining()).order(ByteOrder.nativeOrder());
-            bytes.put(temporary.bytes().duplicate()).flip();
-            var snapshot = new ChunkLightAtlas.Snapshot(bytes.asReadOnlyBuffer().order(ByteOrder.nativeOrder()),
-                    temporary.chunkCount(), temporary.lightReferences());
-            List<Range> ranges = previous == null ? List.of() : changes(previous.atlas.bytes(), snapshot.bytes());
+            List<Range> ranges = previous == null ? List.of() : changes(previous.atlas.bytes(), temporary.bytes());
+            ByteBuffer image;
+            if (previous!=null && ranges.isEmpty() && previous.atlas.bytes().remaining()==temporary.bytes().remaining()) {
+                image=previous.atlas.bytes().asReadOnlyBuffer().order(ByteOrder.nativeOrder());
+            } else {
+                ByteBuffer bytes=ByteBuffer.allocateDirect(temporary.bytes().remaining()).order(ByteOrder.nativeOrder());
+                bytes.put(temporary.bytes().duplicate()).flip();
+                image=bytes.asReadOnlyBuffer().order(ByteOrder.nativeOrder());
+            }
+            var snapshot=new ChunkLightAtlas.Snapshot(image,temporary.chunkCount(),temporary.lightReferences());
             return new Result(snapshot,x,z,width,revision,ranges,previous == null || ranges.size() > 64);
         }, WORKER);
     }
@@ -54,9 +59,15 @@ public final class AsyncStationaryAtlas {
         int length = after.remaining(), old = before.remaining();
         var ranges = new ArrayList<Range>();
         int start = -1;
+        ByteBuffer left=before.duplicate(), right=after.duplicate();
         for (int at=0;at<length;at+=PAGE) {
             int n=Math.min(PAGE,length-at);
-            boolean different = at+n>old || before.slice(before.position()+at,n).mismatch(after.slice(after.position()+at,n))>=0;
+            boolean different=at+n>old;
+            if (!different) {
+                left.limit(before.position()+at+n).position(before.position()+at);
+                right.limit(after.position()+at+n).position(after.position()+at);
+                different=left.mismatch(right)>=0;
+            }
             if (different && start<0) start=at;
             if (!different && start>=0) { ranges.add(new Range(start,at-start)); start=-1; }
         }

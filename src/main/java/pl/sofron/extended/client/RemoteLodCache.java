@@ -1,7 +1,7 @@
 package pl.sofron.extended.client;
 
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -26,7 +26,10 @@ public final class RemoteLodCache {
         thread.setDaemon(true);
         return thread;
     });
-    private static final LinkedHashSet<LevelChunk> pending = new LinkedHashSet<>();
+    private static final LinkedHashMap<Long,LevelChunk> pending = new LinkedHashMap<>();
+    private static long key(LevelChunk c) {
+        return ExtendedVoxelStore.pack(c.getPos().x(),c.getPos().z());
+    }
     private static ClientLevel active;
 
     private RemoteLodCache() {}
@@ -38,14 +41,18 @@ public final class RemoteLodCache {
     public static void register() {
         ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> changed(chunk));
         ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> {
-            if (level == active && pending.remove(chunk)) submit(chunk);
+            // Never wait on the encoder in a chunk packet callback. Prioritize
+            // the detached chunk until a permit is available. A reload at the
+            // same coordinates supersedes it with the newer live instance.
+            if (level == active && pending.get(key(chunk))==chunk)
+                pending.putFirst(key(chunk),chunk);
         });
         ClientTickEvents.END_CLIENT_TICK.register(RemoteLodCache::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> close());
     }
 
     public static void changed(LevelChunk chunk) {
-        if (chunk.getLevel() instanceof ClientLevel level && level == active) pending.add(chunk);
+        if (chunk.getLevel() instanceof ClientLevel level && level == active) pending.put(key(chunk),chunk);
     }
 
     private static void tick(Minecraft client) {
@@ -70,16 +77,20 @@ public final class RemoteLodCache {
                 for (int x = -radius; x <= radius; x++) {
                     LevelChunk chunk = level.getChunkSource().getChunk(center.x() + x, center.z() + z,
                             ChunkStatus.FULL, false);
-                    if (chunk != null) pending.add(chunk);
+                    if (chunk != null) pending.put(key(chunk),chunk);
                 }
             }
         }
         if ((level.getGameTime() % 40) == 0) ExtendedVoxelStore.flush();
-        if (!pending.isEmpty() && copies.availablePermits() > 0) submit(pending.removeFirst());
+        long deadline=System.nanoTime()+1_000_000L;
+        for (int i=0;i<MAX_COPIES && !pending.isEmpty();i++) {
+            if (i>0 && System.nanoTime()>=deadline) break;
+            if (!copies.tryAcquire()) break;
+            submit(pending.pollFirstEntry().getValue());
+        }
     }
 
     private static void submit(LevelChunk chunk) {
-        copies.acquireUninterruptibly();
         try {
             var snapshot = ExtendedVoxelStore.captureSections(active, chunk);
             encoder.execute(() -> {
@@ -97,7 +108,10 @@ public final class RemoteLodCache {
 
     private static void close() {
         if (active == null) return;
-        while (!pending.isEmpty()) submit(pending.removeFirst());
+        while (!pending.isEmpty()) {
+            copies.acquireUninterruptibly();
+            submit(pending.pollFirstEntry().getValue());
+        }
         copies.acquireUninterruptibly(MAX_COPIES);
         try {
             ExtendedVoxelStore.close();

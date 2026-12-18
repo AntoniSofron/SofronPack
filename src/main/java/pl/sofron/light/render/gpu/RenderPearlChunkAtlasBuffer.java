@@ -17,20 +17,18 @@ public final class RenderPearlChunkAtlasBuffer implements AutoCloseable {
     public void upload(ChunkLightAtlas.Snapshot atlas) {
         upload(atlas.bytes().asReadOnlyBuffer());
     }
+    private boolean needsResize(int size) {
+        return buffer == null || size > capacityBytes || (size <= 4 && capacityBytes > (4 << 20));
+    }
     public void upload(ByteBuffer data) {
         int size=data.remaining();
-        if (buffer == null || size > capacityBytes) {
+        if (needsResize(size)) {
             if (buffer != null) buffer.close();
-            if (size <= 4 * 1024 * 1024) {
-                // Chunk scanning grows the atlas incrementally. Allocate in
-                // geometric steps instead of recreating GPU storage each tick.
-                int next = Math.max(256, capacityBytes);
-                while (next < size) next = Math.max(size, next + next / 2);
-                capacityBytes = next;
-            } else {
-                // Large worlds should not retain excessive unused VRAM.
-                capacityBytes = size;
-            }
+            // Reserve a little room for incremental scans, capped at 1 MiB.
+            // Keep the length aligned with the texel stride.
+            int growth = Math.min(capacityBytes / 4, 1 << 20);
+            int next = size <= 4 ? 256 : Math.max(256, Math.max(size, capacityBytes + growth));
+            capacityBytes = (next + 15) & ~15;
             buffer=device.createBuffer(() -> uniform,
                 GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST, capacityBytes);
         }
@@ -47,7 +45,7 @@ public final class RenderPearlChunkAtlasBuffer implements AutoCloseable {
     }
     public void uploadRanges(ByteBuffer data,java.util.List<pl.sofron.light.runtime.AsyncStationaryAtlas.Range> ranges,boolean full){
         int size=data.remaining();
-        if (full || buffer == null || size > capacityBytes) { upload(data); return; }
+        if (full || needsResize(size)) { upload(data); return; }
         if (ranges.isEmpty()) return;
         long changed=0;
         for (var range : ranges) changed+=range.length();
@@ -67,5 +65,6 @@ public final class RenderPearlChunkAtlasBuffer implements AutoCloseable {
         ready=false;
         if(buffer!=null) buffer.close();
         buffer=null;
+        capacityBytes=0;
     }
 }

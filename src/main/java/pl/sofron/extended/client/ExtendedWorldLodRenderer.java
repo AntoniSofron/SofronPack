@@ -15,11 +15,11 @@ import pl.sofron.extended.ExtendedLodMeshFingerprint;
 import pl.sofron.extended.ExtendedLodHandoff;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import java.util.HashMap;
+
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.Iterator;
-import java.util.Map;
+
 import java.util.PriorityQueue;
 import java.util.Comparator;
 import org.joml.FrustumIntersection;
@@ -73,16 +73,16 @@ public final class ExtendedWorldLodRenderer {
         thread.setDaemon(true);
         return thread;
     });
-    private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh();
-    private static pl.sofron.extended.LodRgbLighting.Builder lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();
-    private static ExtendedVolumeMesh volumes = new ExtendedVolumeMesh();
+    private static ExtendedSurfaceMesh surfaces = new ExtendedSurfaceMesh(true);
+    private static ExtendedVolumeMesh volumes = new ExtendedVolumeMesh(true);
+    private static pl.sofron.extended.LodRgbLighting.Builder lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder(volumes);
     private record Pending(long detail, CompletableFuture<ExtendedLodMeshCache.Packed> result, boolean firstSurface) {}
     // Only one replacement region is staged at a time. Its old tile stays drawable.
     private static ExtendedGpuGeometryArena.Region stagedRegion;
     private static long stagedKey;
     private static int stagedBytes;
-    private static final Map<Long, Pending> pending = new HashMap<>();
-    private static final long FRAME_MESH_BUDGET_NS = 5_000_000L;
+    private static final Long2ObjectOpenHashMap<Pending> pending = new Long2ObjectOpenHashMap<>();
+    private static final long FRAME_MESH_BUDGET_NS = 1_500_000L;
     // No artificial 20-chunk normal view cap or 128/256 MiB GPU quotas:
     // dense geometry is halved and pooled, not hidden when a cap is hit.
     private static final ExtendedVoxelAtlas ATLAS = new ExtendedVoxelAtlas();
@@ -110,6 +110,21 @@ public final class ExtendedWorldLodRenderer {
     private static final LongOpenHashSet queued = new LongOpenHashSet();
     private static float queueLookX, queueLookZ;
     private static int queueX = Integer.MIN_VALUE, queueZ;
+    // Opaque depth writes allow a coarse near-to-far order. Only rebuild the
+    // visible set when a culling input or the underlying mesh collection changes.
+    private static final class Visible {
+        GpuTile tile;
+        float x,z;
+        Visible next;
+    }
+    private static final Visible[] bands=new Visible[FAR/TILE+2];
+    private static final java.util.ArrayList<Visible> pool=new java.util.ArrayList<>();
+    private static int used;
+    private static final Matrix4f lastClip=new Matrix4f();
+    private static double lastX,lastY,lastZ;
+    private static float lastHorizon,lastStart;
+    private static boolean visibilityValid;
+
     private static final Matrix4f clipFromWorld = new Matrix4f();
     private static final Matrix4f farProjection = new Matrix4f();
     private static final Matrix4f identityTexture = new Matrix4f();
@@ -134,7 +149,7 @@ public final class ExtendedWorldLodRenderer {
     // rather than waiting for half of a row-major 128-chunk horizon pass.
     private static final long[] HORIZON_ORDER =
             pl.sofron.extended.ExtendedWorldPrefetch.spiralOffsets(FAR / TILE + 1);
-    private static final long HORIZON_SCAN_TIME_NS = 1_500_000L;
+    private static final long HORIZON_SCAN_TIME_NS = 700_000L;
     private static boolean horizonScanning, horizonAgain, horizonForce;
     private static int horizonCursor, horizonLimit, horizonAnchorTX, horizonAnchorTZ;
     private static final LongArrayList expiredMeshes = new LongArrayList();
@@ -301,7 +316,7 @@ public final class ExtendedWorldLodRenderer {
             for (int scanned = 0;
                     reprioritizeCursor < reprioritize.size() && scanned < 128;
                     scanned++) {
-                if (scanned > 0 && System.nanoTime() - priorityStart >= 1_500_000L)
+                if (scanned > 0 && System.nanoTime() - priorityStart >= 600_000L)
                     break;
                 enqueue(reprioritize.getLong(reprioritizeCursor++));
             }
@@ -371,6 +386,9 @@ public final class ExtendedWorldLodRenderer {
             long key = ExtendedVoxelStore.pack(tx, tz);
             GpuTile current = MESHES.get(key);
             long detail = detailAt(tx, tz, cx, cz);
+            // Movement scans are not content edits. A pending result already checks
+            // the current detail on completion. Actual edits still call markDirty.
+            if (!pending.isEmpty() && pending.containsKey(key)) continue;
             if ((current == null || horizonForce || current.detail() != detail || DIRTY.contains(key))
                     && (hasChunkData(tx, tz)
                         || ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, detail))) {
@@ -387,18 +405,18 @@ public final class ExtendedWorldLodRenderer {
     private static void retireOutOfRange(int minTX, int maxTX, int minTZ, int maxTZ) {
         long start = System.nanoTime();
         for (int retired = 0; retired < 128; retired++) {
-            if (retired > 0 && System.nanoTime() - start >= 1_500_000L) break;
+            if (retired > 0 && System.nanoTime() - start >= 600_000L) break;
             if (!expiredMeshes.isEmpty()) {
                 long key = expiredMeshes.removeLong(expiredMeshes.size() - 1);
                 int tx = (int)(key >> 32), tz = (int)key;
-                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ) {
+                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ || outsideHorizon(tx,tz,centerX,centerZ)) {
                     GpuTile tile = MESHES.remove(key);
-                    if (tile != null) tile.close();
+                    if (tile != null) { visibilityValid=false; tile.close(); }
                 }
             } else if (!expiredDirty.isEmpty()) {
                 long key = expiredDirty.removeLong(expiredDirty.size() - 1);
                 int tx = (int)(key >> 32), tz = (int)key;
-                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ) {
+                if (tx < minTX || tx > maxTX || tz < minTZ || tz > maxTZ || outsideHorizon(tx,tz,centerX,centerZ)) {
                     DIRTY.remove(key);
                     REFRESHED_PREVIEWS.remove(key);
                 }
@@ -406,6 +424,43 @@ public final class ExtendedWorldLodRenderer {
                 break;
             }
         }
+    }
+
+    private static void collectVisible(CameraTransform camera,float horizon) {
+        visibilityValid=false;
+        lastClip.set(clipFromWorld);
+        lastX=camera.x; lastY=camera.y; lastZ=camera.z;
+        lastHorizon=horizon; lastStart=handoffStart;
+        java.util.Arrays.fill(bands,null);
+        int previous=used;
+        used=0;
+        frustum.set(clipFromWorld,false);
+        for (var it = MESHES.long2ObjectEntrySet().fastIterator(); it.hasNext();) {
+            var entry = it.next();
+            long key = entry.getLongKey();
+            int tx = (int)(key >> 32), tz = (int)(long)key;
+            float x = (float)((long)tx * TILE * 16 - camera.x), z = (float)((long)tz * TILE * 16 - camera.z);
+            GpuTile tile = entry.getValue();
+            float low = (float)(tile.bounds.low() - camera.y) - 0.03125f;
+            float high = (float)(tile.bounds.high() - camera.y) + 0.03125f;
+            if (!frustum.testAab(x, low, z, x + TILE * 16, high, z + TILE * 16)) continue;
+            float nearestX = Math.max(0f, Math.max(x, -x - TILE * 16));
+            float nearestZ = Math.max(0f, Math.max(z, -z - TILE * 16));
+            if (nearestX * nearestX + nearestZ * nearestZ >= horizon * horizon) continue;
+            float farthestX = Math.max(Math.abs(x), Math.abs(x + TILE * 16));
+            float farthestZ = Math.max(Math.abs(z), Math.abs(z + TILE * 16));
+            if (farthestX * farthestX + farthestZ * farthestZ <= handoffStart * handoffStart * 256f) continue;
+            if (tile.quads == 0) continue;
+            int band=Math.min(bands.length-1,(int)(Math.max(nearestX,nearestZ)/(TILE*16)));
+            if (used==pool.size()) pool.add(new Visible());
+            Visible node=pool.get(used++);
+            node.tile=tile;
+            node.x=x; node.z=z;
+            node.next=bands[band];
+            bands[band]=node;
+        }
+        for (int i=used;i<previous;i++) pool.get(i).tile=null;
+        visibilityValid=true;
     }
 
     /**
@@ -425,29 +480,20 @@ public final class ExtendedWorldLodRenderer {
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
             pass.setIndexBuffer(quadIndices, IndexType.INT);
             float horizon = WorldVisibility.blocks();
-            frustum.set(farProjection.mul(matrices.modelView(), clipFromWorld), false);
-            for (var it = MESHES.long2ObjectEntrySet().fastIterator(); it.hasNext();) {
-                var entry = it.next();
-                long key = entry.getLongKey();
-                int tx = (int)(key >> 32), tz = (int)(long)key;
-                float x = (float)((long)tx * TILE * 16 - camera.x), z = (float)((long)tz * TILE * 16 - camera.z);
-                GpuTile tile = entry.getValue();
-                float low = (float)(tile.bounds.low() - camera.y) - 0.03125f;
-                float high = (float)(tile.bounds.high() - camera.y) + 0.03125f;
-                if (!frustum.testAab(x, low, z, x + TILE * 16, high, z + TILE * 16)) continue;
-                float nearestX = Math.max(0f, Math.max(x, -x - TILE * 16));
-                float nearestZ = Math.max(0f, Math.max(z, -z - TILE * 16));
-                if (nearestX * nearestX + nearestZ * nearestZ >= horizon * horizon) continue;
-                float farthestX = Math.max(Math.abs(x), Math.abs(x + TILE * 16));
-                float farthestZ = Math.max(Math.abs(z), Math.abs(z + TILE * 16));
-                if (farthestX * farthestX + farthestZ * farthestZ <= handoffStart * handoffStart * 256f) continue;
-                if (tile.quads == 0) continue;
+            Vector4f fade=new Vector4f(handoffStart*16f,handoffEnd*16f,1f,1f);
+            farProjection.mul(matrices.modelView(), clipFromWorld);
+            if (!visibilityValid || camera.x!=lastX || camera.y!=lastY || camera.z!=lastZ
+                    || horizon!=lastHorizon || handoffStart!=lastStart || !clipFromWorld.equals(lastClip))
+                collectVisible(camera,horizon);
+            for (Visible head:bands) for (Visible node=head;node!=null;node=node.next) {
+                GpuTile tile=node.tile;
+                float x=node.x,z=node.z;
                 Matrix4f relative = new Matrix4f(matrices.modelView()).translate(
                         x, (float)-camera.y, z);
                 var transform = RenderSystem.getDynamicUniforms().writeTransform(
                         // Full material alpha: fog is now calculated
                         // exclusively from the shared Minecraft Fog uniforms.
-                        relative, new Vector4f(handoffStart * 16f, handoffEnd * 16f, 1f, 1f),
+                        relative, fade,
                         new Vector3f(x, (float)-camera.y, z),
                         identityTexture);
                 pass.setUniform("DynamicTransforms", transform);
@@ -642,9 +688,11 @@ public final class ExtendedWorldLodRenderer {
             boolean cacheable = meshCache != null && captured == TILE * TILE;
             // A fully captured tile uses no transient samples. Its fingerprint
             // already covers real edits, so a preview refresh need not rewrite it.
-            boolean restore = cacheable || (!refreshedPreview
-                    && ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, savedDetail));
-            byte[] fingerprint = cacheable || restore ? ExtendedLodMeshFingerprint.of(lightingChunks, materials,settings) : null;
+            // A first surface is never saved. Do not hash the entire halo on a known miss.
+            boolean restore = (cacheable && ExtendedLodMeshCache.indexGeneration(meshCache) == Long.MIN_VALUE)
+                    || ((cacheable || !refreshedPreview)
+                        && ExtendedLodMeshCache.hasSaved(meshCache, tx, tz, savedDetail));
+            byte[] fingerprint = (cacheable && !firstSurface) || restore ? ExtendedLodMeshFingerprint.of(lightingChunks, materials,settings) : null;
             if (restore) {
                 var restored = ExtendedLodMeshCache.load(meshCache, tx, tz, savedDetail, fingerprint);
                 if (restored != null) {
@@ -656,31 +704,24 @@ public final class ExtendedWorldLodRenderer {
                 }
             }
             ExtendedVoxelMesher.Mesh result;
+            ByteBuffer extra=null;
             if (firstSurface || captured == 0) {
                 result = surface.build(resolution, chunks, materials, tx, tz, predictions);
             } else {
                 // Any finished chunk can refine independently of the other 15 in its tile.
-                var exact = volume.build(chunks, levels, materials);
-                if (captured == TILE * TILE) {
-                    result = exact;
-                } else {
-                    var remaining = surface.buildMissing(resolution, chunks, materials, tx, tz, predictions);
-                    if (remaining.quads() == 0) {
-                        result = exact;
-                    } else {
-                        var combined = ByteBuffer.allocateDirect(exact.vertices().remaining() + remaining.vertices().remaining())
-                                .order(ByteOrder.nativeOrder());
-                        combined.put(exact.vertices()).put(remaining.vertices()).flip();
-                        result = new ExtendedVoxelMesher.Mesh(combined, exact.quads() + remaining.quads());
-                    }
+                result = volume.build(chunks, levels, materials);
+                if (captured < TILE * TILE) {
+                    var remaining=surface.buildMissing(resolution,chunks,materials,tx,tz,predictions);
+                    if (remaining.quads()!=0) extra=remaining.vertices();
                 }
             }
             // Save *the display geometry* as well as its 1x1 source snapshot:
             // all four LOD bands (including mixed-resolution boundaries) can
             // be replayed directly at the next launch without re-meshing.
             var lighting=lights.build(lightingChunks,materials,settings,tx,tz);
-            ByteBuffer packed = ExtendedPackedQuads.pack(result.vertices(),lighting);
-            var ready = new ExtendedLodMeshCache.Packed(packed, result.quads());
+            ByteBuffer packed = extra==null ? ExtendedPackedQuads.pack(result.vertices(),lighting)
+                    : ExtendedPackedQuads.packParts(result.vertices(),extra,lighting);
+            var ready = new ExtendedLodMeshCache.Packed(packed, packed.remaining()/ExtendedPackedQuads.QUAD_BYTES);
             // Render the finished tile immediately; compress and write its
             // persistent cache on a separate bounded low-priority I/O worker.
             if (cacheable && !firstSurface) ExtendedLodMeshCache.saveDeferred(meshCache, tx, tz, savedDetail, fingerprint, ready);
@@ -696,7 +737,8 @@ public final class ExtendedWorldLodRenderer {
     }
 
     private static void finishMeshes(int minX, int maxX, int minZ, int maxZ, int cx, int cz) {
-        var jobs = pending.entrySet().iterator();
+        if (pending.isEmpty()) return;
+        var jobs = pending.long2ObjectEntrySet().fastIterator();
         int uploaded = 0, transferredBytes = 0;
         long startUpload = System.nanoTime();
         while (jobs.hasNext() && uploaded < GPU_UPLOADS_PER_FRAME) {
@@ -707,9 +749,9 @@ public final class ExtendedWorldLodRenderer {
             if (!job.result.isDone()) continue;
             var mesh = job.result.join();
             int bytes = mesh.vertices().remaining();
-            long key = entry.getKey();
+            long key = entry.getLongKey();
             int tx = (int)(key >> 32), tz = (int)key;
-            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ) {
+            if (tx < minX || tx > maxX || tz < minZ || tz > maxZ || outsideHorizon(tx,tz,cx,cz)) {
                 jobs.remove();
                 if (stagedRegion != null && stagedKey == key) discardStagedUpload();
                 continue;
@@ -741,6 +783,7 @@ public final class ExtendedWorldLodRenderer {
             if (DIRTY.contains(key)) enqueue(key);
             uploaded++;
             if (mesh.quads() == 0) {
+                visibilityValid=false;
                 GpuTile previous = MESHES.remove(key);
                 if (previous != null) previous.close();
                 if (!DIRTY.contains(key)) REFRESHED_PREVIEWS.remove(key);
@@ -750,13 +793,14 @@ public final class ExtendedWorldLodRenderer {
             // No 3D meshing or compression on the render/GPU upload thread.
             ByteBuffer packed = mesh.vertices();
             if (geometryArena == null) geometryArena = new ExtendedGpuGeometryArena(device);
+            visibilityValid=false;
             GpuTile previous = MESHES.get(key);
             ExtendedGpuGeometryArena.Region region;
             if (completed != null) {
                 if (previous != null) previous.close();
                 region = completed;
             } else if (previous != null && previous.region != null && previous.region.size() >= packed.remaining()
-                    && previous.region.size() <= (long)packed.remaining() * 2) {
+                    && previous.region.size() <= (long)packed.remaining() * 5 / 4) {
                 // Reuse similarly sized regions to avoid needless GPU churn.
                 region = previous.region;
             } else {
@@ -807,7 +851,7 @@ public final class ExtendedWorldLodRenderer {
     private static boolean outsideHorizon(int tx, int tz, int cx, int cz) {
         int dx = Math.max(0, Math.abs(tx * TILE + TILE / 2 - cx) - TILE / 2 - 1);
         int dz = Math.max(0, Math.abs(tz * TILE + TILE / 2 - cz) - TILE / 2 - 1);
-        return dx * dx + dz * dz > meshRadius * meshRadius;
+        return (long)dx * dx + (long)dz * dz > meshRadius * meshRadius;
     }
 
     private static boolean hasChunkData(int tx, int tz) {
@@ -841,11 +885,14 @@ public final class ExtendedWorldLodRenderer {
         discardStagedUpload();
         for (Pending job : pending.values()) job.result.cancel(false);
         pending.clear();
-        surfaces = new ExtendedSurfaceMesh();
-        volumes = new ExtendedVolumeMesh();
-        lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder();
+        surfaces = new ExtendedSurfaceMesh(true);
+        volumes = new ExtendedVolumeMesh(true);
+        lightBuilder = new pl.sofron.extended.LodRgbLighting.Builder(volumes);
         for (GpuTile tile : MESHES.values()) tile.close();
         MESHES.clear();
+        visibilityValid=false;
+        pool.clear(); used=0;
+        java.util.Arrays.fill(bands,null);
         if (geometryArena != null) geometryArena.close();
         geometryArena = null;
         DIRTY.clear();

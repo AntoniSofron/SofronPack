@@ -2,7 +2,7 @@ package pl.sofron.light.runtime;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
+
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.HashSet;
@@ -27,6 +27,10 @@ public final class ChunkLightIndex {
     private int previousX, previousZ, previousRadius;
     private long nextDiscovery;
     private final ArrayDeque<ChunkKey> pending = new ArrayDeque<>();
+    private final ArrayDeque<ChunkKey> refresh=new ArrayDeque<>();
+    private long[] discovery=new long[0];
+    private int discoveryCursor;
+    private static final int PROBES_PER_TICK=256;
     private long revision;
     private record Emission(float radius, BlockLightRules.Rule rule) {}
     private static final Emission UNLIT = new Emission(0, null);
@@ -47,7 +51,7 @@ public final class ChunkLightIndex {
     }
     public void clear() {
         if (lastLevel != null || !indexed.isEmpty()) revision++;
-        emissions.clear(); pending.clear(); indexed.clear(); buckets.clear(); dirty.clear(); lastLevel = null; ticks = 0;
+        emissions.clear(); pending.clear(); refresh.clear(); indexed.clear(); buckets.clear(); dirty.clear(); lastLevel = null; ticks = 0;
     }
     public int indexedChunks() { return indexed.size(); }
     public int indexedLights() { return buckets.sourceCount(); }
@@ -86,25 +90,36 @@ public final class ChunkLightIndex {
                 }
                 return true;
             });
-            List<ChunkKey> candidates = new ArrayList<>();
-            for (int z = cz - radius; z <= cz + radius; z++) {
-                for (int x = cx - radius; x <= cx + radius; x++) {
-                    if (!client.level.hasChunk(x,z)) continue;
-                    ChunkKey key = new ChunkKey(x,z);
-                    Entry old = indexed.get(key);
-                    if (old == null || ticks - old.scannedTick >= REFRESH_TICKS) candidates.add(key);
-                }
+            // Visit near chunks first. Keep scanning the same ring list between
+            // ticks, and leave the larger safety refresh behind new arrivals.
+            if (discovery.length!=(2*radius+1)*(2*radius+1))
+                discovery=pl.sofron.extended.ExtendedWorldPrefetch.spiralOffsets(radius);
+            if (moved || rulesChanged || ticks==1 || (discoveryCursor==discovery.length
+                    && pending.isEmpty() && refresh.isEmpty())) {
+                discoveryCursor=0;
+                pending.clear();
+                refresh.clear();
             }
-            candidates.sort(Comparator
-                .comparingLong((ChunkKey k) -> indexed.containsKey(k) ? indexed.get(k).scannedTick : -1L)
-                .thenComparingInt(k -> Math.max(Math.abs(k.x-cx), Math.abs(k.z-cz))));
-            pending.clear();
-            pending.addAll(candidates);
+        }
+        int end=Math.min(discovery.length,discoveryCursor+PROBES_PER_TICK);
+        while (discoveryCursor<end) {
+            long offset=discovery[discoveryCursor++];
+            int x=cx+(int)(offset>>32),z=cz+(int)offset;
+            if(!client.level.hasChunk(x,z)) continue;
+            var key=new ChunkKey(x,z);
+            var old=indexed.get(key);
+            if(old==null) pending.addLast(key);
+            else if(ticks-old.scannedTick>=REFRESH_TICKS) refresh.addLast(key);
+        }
+        if (pending.isEmpty() && discoveryCursor==discovery.length && !refresh.isEmpty()) {
+            while (pending.size() < SCANS_PER_TICK && !refresh.isEmpty()) pending.addLast(refresh.removeFirst());
         }
         if (dirty.isEmpty() && pending.isEmpty()) return;
         var changes = dirty.iterator();
         int scans = 0;
+        long deadline=System.nanoTime()+1_250_000L;
         while (scans < SCANS_PER_TICK && (changes.hasNext() || !pending.isEmpty())) {
+            if(scans>0 && System.nanoTime()>=deadline) break;
             ChunkKey key;
             if (changes.hasNext()) {
                 key = changes.next();

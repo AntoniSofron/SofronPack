@@ -104,7 +104,8 @@ public final class ExtendedTerrainPreview {
                 long key = ExtendedVoxelStore.pack(tx, tz);
                 Tile previous = tiles.get(key);
                 if (previous != null && previous.spacing <= spacing) continue;
-                if (spacing < 32 && fullyCaptured(tx, tz)) continue;
+                // No predictions are consumed for fully captured chunks, even in the first pass.
+                if (fullyCaptured(tx, tz)) continue;
                 int width = 64 / spacing + 1;
                 var nodes = new Sample[width * width];
                 // Coarse samples are exact grid points, even after the LRU rolls over.

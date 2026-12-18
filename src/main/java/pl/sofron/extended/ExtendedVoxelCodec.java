@@ -12,21 +12,35 @@ public final class ExtendedVoxelCodec {
     private static final int HEADER = 6;
     private ExtendedVoxelCodec() {}
 
+    // Reuse only scratch, never the byte[] handed to a VoxelChunk. Different
+    // world heights and palette widths can alternate on the same encoder.
+    private static final class Scratch {
+        final byte[] buffer=new byte[8192];
+        byte[] legacy=new byte[0], packed=new byte[0];
+        final ByteArrayOutputStream runs=new ByteArrayOutputStream(4096);
+    }
+    private static final ThreadLocal<Scratch> LOCAL=ThreadLocal.withInitial(Scratch::new);
+
     public static byte[] encode(short[] cells, int paletteSize) {
         if (paletteSize < 1 || paletteSize > 32767 || cells.length % GRID_AREA != 0)
             throw new IllegalArgumentException("Invalid voxel volume");
         int bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
         byte[] strata = encodeStrata(cells, paletteSize);
         if (strata != null) return strata;
-        // Both target arrays are zero-initialized. Air above the surface does
+        // Explicitly clear unused tails. Air above the surface does
         // not need conversion to bytes or bit-packing, but remains in the stream.
         int used = cells.length;
         while (used > 0 && cells[used - 1] == 0) used--;
-        byte[] buffer = new byte[8192];
+        Scratch scratch=cells.length<=256*1024 ? LOCAL.get() : new Scratch();
+        byte[] buffer=scratch.buffer;
         byte[] sparse = encodeSparseLayers(cells, used, paletteSize, buffer);
         if (sparse != null) return sparse;
-        byte[] legacy = new byte[cells.length * 2];
-        byte[] packed = new byte[(cells.length * bits + 7) / 8];
+        int legacySize=cells.length*2,packedSize=(cells.length*bits+7)/8;
+        if(scratch.legacy.length<legacySize) scratch.legacy=new byte[legacySize];
+        if(scratch.packed.length<packedSize) scratch.packed=new byte[packedSize];
+        byte[] legacy=scratch.legacy,packed=scratch.packed;
+        java.util.Arrays.fill(legacy,used*2,legacySize,(byte)0);
+        java.util.Arrays.fill(packed,(used*bits+7)/8,packedSize,(byte)0);
         int accumulator = 0, count = 0, pos = 0;
         for (int i = 0; i < used; i++) {
             int value = cells[i] & 65535;
@@ -44,9 +58,10 @@ public final class ExtendedVoxelCodec {
         if (count != 0) packed[pos] = (byte)accumulator;
         // Every candidate is exact; never store a larger stream than the
         // original fast zlib representation. No downsampling or eviction.
-        byte[] best = compress(legacy, 0, buffer, null);
-        best = compress(packed, BITS, buffer, best);
-        ByteArrayOutputStream runs = new ByteArrayOutputStream();
+        byte[] best = compress(legacy,legacySize,0,buffer,null);
+        best = compress(packed,packedSize,BITS,buffer,best);
+        ByteArrayOutputStream runs=scratch.runs;
+        runs.reset();
         int height = cells.length / GRID_AREA;
         int activeHeight = (used + GRID_AREA - 1) / GRID_AREA;
         for (int column = 0; column < GRID_AREA; column++) {
@@ -61,7 +76,7 @@ public final class ExtendedVoxelCodec {
                 y = end;
             }
             // Abort this candidate on very noisy volumes, not the chunk.
-            if (runs.size() > legacy.length) return best;
+            if (runs.size() > legacySize) return best;
         }
         return compress(runs.toByteArray(), COLUMN_RUNS, buffer, best);
     }
@@ -221,15 +236,19 @@ public final class ExtendedVoxelCodec {
     }
 
     private static byte[] compress(byte[] raw, int mode, byte[] buffer, byte[] best) {
+        return compress(raw,raw.length,mode,buffer,best);
+    }
+
+    private static byte[] compress(byte[] raw,int length,int mode,byte[] buffer,byte[] best) {
         Deflater d = new Deflater(mode == 0 ? Deflater.BEST_SPEED : 3);
         try {
-            d.setInput(raw);
+            d.setInput(raw,0,length);
             d.finish();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             if (mode != 0) {
                 out.write(0);
                 out.write(mode);
-                for (int shift = 24; shift >= 0; shift -= 8) out.write(raw.length >>> shift);
+                for (int shift = 24; shift >= 0; shift -= 8) out.write(length >>> shift);
             }
             while (!d.finished()) {
                 int n = d.deflate(buffer);
