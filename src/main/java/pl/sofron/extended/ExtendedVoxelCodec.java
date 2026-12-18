@@ -15,8 +15,17 @@ public final class ExtendedVoxelCodec {
     // Reuse only scratch, never the byte[] handed to a VoxelChunk. Different
     // world heights and palette widths can alternate on the same encoder.
     // Only the synchronous compressor sees these bytes and the exact length.
-    private static final class RunBuffer extends ByteArrayOutputStream {
-        RunBuffer() { super(4096); }
+    // One writer per scratch buffer. No monitor acquisition per palette ID.
+    private static final class RunBuffer {
+        private byte[] buf = new byte[4096];
+        private int count;
+        void reset() { count=0; }
+        int size() { return count; }
+        void write(int value) {
+            if (count==buf.length) buf=java.util.Arrays.copyOf(buf,count*2);
+            buf[count++]=(byte)value;
+        }
+        byte[] copy() { return java.util.Arrays.copyOf(buf,count); }
         byte[] compressRuns(int mode, byte[] buffer, byte[] best) {
             return compress(buf, count, mode, buffer, best);
         }
@@ -33,13 +42,13 @@ public final class ExtendedVoxelCodec {
         if (paletteSize < 1 || paletteSize > 32767 || cells.length % GRID_AREA != 0)
             throw new IllegalArgumentException("Invalid voxel volume");
         int bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
-        byte[] strata = encodeStrata(cells, paletteSize);
+        Scratch scratch=cells.length<=256*1024 ? LOCAL.get() : new Scratch();
+        byte[] strata = encodeStrata(cells, paletteSize, scratch.runs);
         if (strata != null) return strata;
         // Explicitly clear unused tails. Air above the surface does
         // not need conversion to bytes or bit-packing, but remains in the stream.
         int used = cells.length;
         while (used > 0 && cells[used - 1] == 0) used--;
-        Scratch scratch=cells.length<=256*1024 ? LOCAL.get() : new Scratch();
         byte[] buffer=scratch.buffer;
         byte[] sparse = encodeSparseLayers(cells, used, paletteSize, buffer, scratch.runs);
         if (sparse != null) return sparse;
@@ -113,11 +122,11 @@ public final class ExtendedVoxelCodec {
         return raw.compressRuns(SPARSE_LAYERS,buffer,null);
     }
 
-    private static byte[] encodeStrata(short[] cells, int paletteSize) {
+    private static byte[] encodeStrata(short[] cells, int paletteSize, RunBuffer out) {
         if (cells.length==0) return null;
         // A few homogeneous spans (void, flat worlds and layered previews)
         // fit in a tiny self-contained stream without a compression context.
-        ByteArrayOutputStream out = new ByteArrayOutputStream(32);
+        out.reset();
         out.write(0);
         out.write(STRATA);
         for (int i=0; i<cells.length;) {
@@ -130,7 +139,7 @@ public final class ExtendedVoxelCodec {
             if (out.size()>24) return null;
             i=end;
         }
-        return out.toByteArray();
+        return out.copy();
     }
 
     public static boolean legacy(byte[] encoded) {
@@ -227,7 +236,7 @@ public final class ExtendedVoxelCodec {
         return result;
     }
 
-    private static void varint(ByteArrayOutputStream out, int value) {
+    private static void varint(RunBuffer out, int value) {
         while (value >= 128) { out.write((value & 127) | 128); value >>>= 7; }
         out.write(value);
     }
@@ -248,12 +257,20 @@ public final class ExtendedVoxelCodec {
         try {
             d.setInput(raw,0,length);
             d.finish();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            if (mode != 0) {
-                out.write(0);
-                out.write(mode);
-                for (int shift = 24; shift >= 0; shift -= 8) out.write(length >>> shift);
+            // The common case fits in scratch. Allocate overflow storage only
+            // when zlib actually needs a second output block.
+            int start=mode==0 ? 0 : HEADER;
+            if (mode!=0) {
+                buffer[0]=0;
+                buffer[1]=(byte)mode;
+                for (int i=0;i<4;i++) buffer[2+i]=(byte)(length >>> (24-8*i));
             }
+            int first=d.deflate(buffer,start,buffer.length-start);
+            int size=start+first;
+            if (best!=null && size>=best.length) return best;
+            if (d.finished()) return java.util.Arrays.copyOf(buffer,size);
+            ByteArrayOutputStream out = new ByteArrayOutputStream(buffer.length*2);
+            out.write(buffer,0,size);
             while (!d.finished()) {
                 int n = d.deflate(buffer);
                 if (n == 0 && !d.finished()) throw new IllegalStateException("Zlib made no progress");
