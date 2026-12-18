@@ -125,6 +125,11 @@ public final class ExtendedWorldLodRenderer {
     private static double lastX,lastY,lastZ;
     private static float lastHorizon,lastStart;
     private static boolean visibilityValid;
+    private static VulkanLodBatch indirect;
+    private static boolean loggedBatch;
+    private static int lastDrawCalls;
+    public static int drawCalls() { return lastDrawCalls; }
+    public static int visibleTiles() { return used; }
 
     private static final Matrix4f clipFromWorld = new Matrix4f();
     private static final Matrix4f farProjection = new Matrix4f();
@@ -222,6 +227,8 @@ public final class ExtendedWorldLodRenderer {
         if (device != now || worldGeneration != ExtendedVoxelStore.generation()) {
             close();
             device = now;
+            int limit = VulkanLodBatch.limit(now.getDeviceInfo());
+            if (limit >= 2) indirect = new VulkanLodBatch(limit);
             worldGeneration = ExtendedVoxelStore.generation();
         }
         Path meshCache = ExtendedVoxelStore.meshCacheDirectory();
@@ -500,12 +507,21 @@ public final class ExtendedWorldLodRenderer {
             bands[band]=node;
         }
         for (int i=used;i<previous;i++) pool.get(i).tile=null;
+        if (indirect != null) {
+            indirect.reset(used);
+            for (int i=0;i<bands.length;i++) {
+                if ((i & 7) == 0) indirect.nextBand();
+                for (Visible node=bands[i]; node!=null; node=node.next)
+                    indirect.add(node.tile.vertices,node.tile.quads,node.vertexOffset);
+            }
+            indirect.finish();
+        }
         visibilityValid=true;
     }
 
     /**
-     * The draw callback only binds already-created resources. No mesh
-     * generation, buffer allocation or command submission occurs here.
+     * No mesh builds, command submissions or persistent GPU allocations here.
+     * Indirect parameters are written to the current submission's transient storage.
      */
     public static void render(RenderPass pass, ChunkRenderMatrices matrices,
                               TerrainRenderPass terrainPass, CameraTransform camera, GpuSampler terrainSampler) {
@@ -529,24 +545,50 @@ public final class ExtendedWorldLodRenderer {
             if (!visibilityValid || camera.x!=lastX || camera.y!=lastY || camera.z!=lastZ
                     || horizon!=lastHorizon || handoffStart!=lastStart || !clipFromWorld.equals(lastClip))
                 collectVisible(camera,horizon,anchorX,anchorZ);
+            lastDrawCalls=0;
             if (used == 0) return;
             var offset = new Vector3f((float)(anchorX * 64.0 - camera.x), (float)-camera.y,
                     (float)(anchorZ * 64.0 - camera.z));
             var transform = RenderSystem.getDynamicUniforms().writeTransform(
                     new Matrix4f(matrices.modelView()), fade, offset, identityTexture);
             pass.setUniform("DynamicTransforms", transform);
-            for (Visible head:bands) for (Visible node=head;node!=null;node=node.next) {
-                GpuTile tile=node.tile;
-                // One packed quad = one GPU instance. Six shared indices
-                // emit the four reconstructed corners in the vertex shader.
-                // Each tile uses just ONE draw, even for >32,768 quads.
-                pass.setVertexBuffer(0, tile.vertices);
-                pass.drawIndexed(6, tile.quads, 0, node.vertexOffset, 0);
-                if (!loggedFirstDraw) {
-                    loggedFirstDraw = true;
-                    System.out.println("[SofronPack] Textured Extended World GPU draw issued: "
-                            + tile.quads + " square block faces");
+            GpuBufferSlice commands = null;
+            if (indirect != null && indirect.worthwhile()) {
+                try {
+                    commands = indirect.upload(device.createCommandEncoder().transientMemory());
+                } catch (RuntimeException | LinkageError unavailable) {
+                    indirect = null;
+                    System.err.println("[SofronPack] Using direct LOD draws: " + unavailable);
                 }
+            }
+            if (commands != null) {
+                try {
+                    indirect.draw(pass,commands);
+                    lastDrawCalls=indirect.calls();
+                    if (!loggedBatch) {
+                        loggedBatch=true;
+                        System.out.println("[SofronPack] Vulkan LOD multi-draw active");
+                    }
+                } catch (RuntimeException | LinkageError unavailable) {
+                    // The pass may already contain part of this batch. Rebind
+                    // each original slice for the fallback, including this frame.
+                    indirect=null;
+                    commands=null;
+                    System.err.println("[SofronPack] Direct LOD fallback: " + unavailable);
+                }
+            }
+            if (commands == null) {
+                for (Visible head:bands) for (Visible node=head;node!=null;node=node.next) {
+                    GpuTile tile=node.tile;
+                    pass.setVertexBuffer(0, tile.vertices);
+                    pass.drawIndexed(6, tile.quads, 0, node.vertexOffset, 0);
+                }
+                lastDrawCalls=used;
+            }
+            if (!loggedFirstDraw) {
+                loggedFirstDraw = true;
+                System.out.println("[SofronPack] Textured Extended World GPU draw issued: "
+                        + used + " tiles");
             }
         } catch (RuntimeException | LinkageError problem) {
             // Defer freeing GPU buffers until the beginning of the next frame.
@@ -938,6 +980,8 @@ public final class ExtendedWorldLodRenderer {
         MESHES.clear();
         visibilityValid=false;
         pool.clear(); used=0;
+        lastDrawCalls=0;
+        if (indirect!=null) indirect.reset(0);
         java.util.Arrays.fill(bands,null);
         if (geometryArena != null) geometryArena.close();
         geometryArena = null;
@@ -961,6 +1005,8 @@ public final class ExtendedWorldLodRenderer {
     /** Release all device resources from the render thread. */
     public static void close() {
         clearMeshes();
+        indirect=null;
+        loggedBatch=false;
         ATLAS.clear();
         ExtendedVoxelMesher.clearCachedChunks();
         if (quadIndices != null) quadIndices.close();

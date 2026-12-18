@@ -12,6 +12,15 @@ import pl.sofron.light.render.gpu.SodiumRenderPassCoordinator;
 
 @Mixin(value = DefaultChunkRenderer.class, remap = false)
 public abstract class SodiumRenderPassSyncMixin {
+    // Sodium binds one pipeline per render invocation. All regions in
+    // that invocation share the light bindings, even across vertex pages.
+    @org.spongepowered.asm.mixin.Unique private boolean sofron$boundLights;
+
+    @Inject(method = "render", at = @At("HEAD"), remap = false)
+    private void sofron$startTerrainPass(CallbackInfo ci) {
+        sofron$boundLights = false;
+    }
+
     @Inject(method = "render", at = @At(value = "INVOKE", target =
         "Lnet/caffeinemc/mods/sodium/client/gpu/device/batch/MultiDrawBatch;draw(Lnet/caffeinemc/mods/sodium/client/gpu/device/context/DrawContext;)V"),
         remap = false, require = 0)
@@ -26,6 +35,9 @@ public abstract class SodiumRenderPassSyncMixin {
         com.mojang.renderpearl.api.buffers.GpuBuffer uniformBuffer,
         net.minecraft.client.renderer.oit.OitStage oitStage, boolean hasWaterMask,
         CallbackInfo ci) {
-        SodiumRenderPassCoordinator.beforeDraw(renderPass, camera);
+        if (!sofron$boundLights) {
+            SodiumRenderPassCoordinator.beforeDraw(renderPass, camera);
+            sofron$boundLights = true;
+        }
     }
 }

@@ -52,6 +52,8 @@ public final class LightDiagnostics {
          .append("renderDrawBindings=").append(SodiumRenderPassCoordinator.diagnosticDrawSubmissions()).append('\n')
          .append("movingSourcesInUniform=").append(tracker.movingCount()).append('\n')
          .append("renderDistanceChunks=").append(client.options.renderDistance().get()).append('\n');
+        b.append("lodVisibleTiles=").append(pl.sofron.extended.client.ExtendedWorldLodRenderer.visibleTiles()).append('\n')
+         .append("lodDrawCalls=").append(pl.sofron.extended.client.ExtendedWorldLodRenderer.drawCalls()).append('\n');
         frames.appendAndRestart(b);
         var sources = index.sampleLights(12);
         writing = true;
